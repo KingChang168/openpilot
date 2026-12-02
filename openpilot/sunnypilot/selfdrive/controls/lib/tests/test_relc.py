@@ -12,16 +12,36 @@ from openpilot.sunnypilot.selfdrive.controls.lib.relc import (
   VEHICLE_EDGE_MARGIN, EDGE_CLEARANCE,
 )
 from openpilot.sunnypilot.selfdrive.selfdrived.events import AudibleAlert, EVENTS_SP, ET, EventNameSP
+from openpilot.sunnypilot.selfdrive.selfdrived.road_edge_alert import LaneChangeDirection, LaneChangeState, RoadEdgeAlertGate
 
 V_HIGH = MIN_SPEED + 2.0
 V_LOW = MIN_SPEED - 1.0
 
 
 class TestRoadEdgeAlert(OpenpilotTestCase):
-  def test_road_edge_remains_visible_without_prompt_audio(self):
+  def test_road_edge_preserves_visual_and_audible_prompt(self):
     alert = EVENTS_SP[EventNameSP.laneChangeRoadEdge][ET.WARNING]
     assert alert.alert_text_1 == "Lane Change Unavailable: Road Edge"
-    assert alert.audible_alert == AudibleAlert.none
+    assert alert.audible_alert == AudibleAlert.prompt
+
+  def test_does_not_warn_on_pre_lane_change_reentry_with_same_blinker(self):
+    gate = RoadEdgeAlertGate()
+    left = LaneChangeDirection.left
+    assert gate.update(True, False, LaneChangeState.preLaneChange, left)
+    assert not gate.update(True, False, LaneChangeState.laneChangeStarting, left)
+    assert not gate.update(True, False, LaneChangeState.preLaneChange, left)
+    assert not gate.update(True, False, LaneChangeState.off, LaneChangeDirection.none)
+    assert not gate.update(True, False, LaneChangeState.preLaneChange, left)
+
+  def test_new_signal_rearms_warning_and_stale_direction_is_ignored(self):
+    gate = RoadEdgeAlertGate()
+    left, right = LaneChangeDirection.left, LaneChangeDirection.right
+    assert not gate.update(False, True, LaneChangeState.laneChangeFinishing, right)
+    assert not gate.update(False, True, LaneChangeState.preLaneChange, right)
+    assert not gate.update(False, False, LaneChangeState.preLaneChange, right)
+    assert gate.update(False, True, LaneChangeState.preLaneChange, right)
+    assert not gate.update(True, False, LaneChangeState.preLaneChange, right)
+    assert gate.update(True, False, LaneChangeState.preLaneChange, left)
 
 
 class MockEdge:

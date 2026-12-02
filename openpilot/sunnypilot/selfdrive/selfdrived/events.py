@@ -246,7 +246,7 @@ EVENTS_SP: dict[int, dict[str, Alert | AlertCallbackType]] = {
       "Lane Change Unavailable: Road Edge",
       "",
       AlertStatus.userPrompt, AlertSize.small,
-      Priority.LOW, VisualAlert.none, AudibleAlert.none, 0.1),
+      Priority.LOW, VisualAlert.none, AudibleAlert.prompt, 0.1),
   },
 
   EventNameSP.bigModelReady: {
