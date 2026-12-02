@@ -6,15 +6,22 @@ See the LICENSE.md file in the root directory for more details.
 """
 from openpilot.common.parameterized import parameterized
 from openpilot.common.test import OpenpilotTestCase
-
 from openpilot.common.realtime import DT_MDL
 from openpilot.sunnypilot.selfdrive.controls.lib.relc import (
   RoadEdgeLaneChangeController, EDGE_REACTION_TIME, EDGE_CLEAR_TIME, MIN_SPEED,
   VEHICLE_EDGE_MARGIN, EDGE_CLEARANCE,
 )
+from openpilot.sunnypilot.selfdrive.selfdrived.events import AudibleAlert, EVENTS_SP, ET, EventNameSP
 
 V_HIGH = MIN_SPEED + 2.0
 V_LOW = MIN_SPEED - 1.0
+
+
+class TestRoadEdgeAlert(OpenpilotTestCase):
+  def test_road_edge_remains_visible_without_prompt_audio(self):
+    alert = EVENTS_SP[EventNameSP.laneChangeRoadEdge][ET.WARNING]
+    assert alert.alert_text_1 == "Lane Change Unavailable: Road Edge"
+    assert alert.audible_alert == AudibleAlert.none
 
 
 class MockEdge:
