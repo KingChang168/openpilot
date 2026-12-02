@@ -6,6 +6,7 @@ from pathlib import Path
 from openpilot.common.hardware.hw import Paths
 
 from openpilot.common.swaglog import cloudlog
+from openpilot.sunnypilot.sunnylink.uploader import Uploader as SunnylinkUploader
 from openpilot.system.loggerd.uploader import clear_locks, main, NetworkType, Uploader, UPLOAD_ATTR_NAME, UPLOAD_ATTR_VALUE
 
 from openpilot.system.loggerd.tests.loggerd_tests_common import UploaderTestCase
@@ -178,6 +179,17 @@ class TestUploader(UploaderTestCase):
     uploader = Uploader("0000000000000000", Paths.log_root())
     assert uploader.next_file_to_upload(metered=True) is None
     assert uploader.next_file_to_upload(metered=False)[2] == str(video)
+
+  def test_sunnylink_does_not_duplicate_cellular_uploads(self, mocker):
+    uploader = object.__new__(SunnylinkUploader)
+    select = mocker.patch.object(uploader, "next_file_to_upload", return_value=None)
+    network = NetworkType.schema.enumerants
+    for name in ("cell4G", "cell5G", "none"):
+      assert uploader.step(network[name], metered=False) is None
+    assert uploader.step(network["wifi"], metered=True) is None
+    select.assert_not_called()
+    assert uploader.step(network["wifi"], metered=False) is None
+    select.assert_called_once_with(False)
 
   def test_no_upload_with_xattr(self):
     f_paths = self.gen_files(lock=False, xattr=UPLOAD_ATTR_VALUE)
