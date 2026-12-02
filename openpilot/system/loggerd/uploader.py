@@ -6,7 +6,6 @@ import requests
 import threading
 import time
 import traceback
-import datetime
 from collections.abc import Iterator
 
 from openpilot.cereal import log
@@ -20,6 +19,7 @@ from openpilot.system.loggerd.xattr_cache import getxattr, setxattr
 from openpilot.common.swaglog import cloudlog
 
 NetworkType = log.DeviceState.NetworkType
+CELLULAR_NETWORK_TYPES = {value for name, value in NetworkType.schema.enumerants.items() if name.startswith("cell")}
 UPLOAD_ATTR_NAME = 'user.upload'
 UPLOAD_ATTR_VALUE = b'1'
 
@@ -77,8 +77,6 @@ class Uploader:
     self.api = Api(dongle_id)
     self.root = root
 
-    self.params = Params()
-
     # stats for last successfully uploaded file
     self.last_filename = ""
 
@@ -86,9 +84,6 @@ class Uploader:
     self.immediate_priority = {"qlog": 0, "qlog.zst": 0, "qcamera.ts": 1}
 
   def list_upload_files(self, metered: bool) -> Iterator[tuple[str, str, str]]:
-    r = self.params.get("AthenadRecentlyViewedRoutes")
-    requested_routes = [] if r is None else [route for route in r.split(",") if route]
-
     for logdir in listdir_by_creation(self.root):
       path = os.path.join(self.root, logdir)
       try:
@@ -100,11 +95,12 @@ class Uploader:
         continue
 
       for name in sorted(names, key=lambda n: self.immediate_priority.get(n, 1000)):
+        if metered and name not in ("qlog", "qlog.zst"):
+          continue
         key = os.path.join(logdir, name)
         fn = os.path.join(path, name)
         # skip files already uploaded
         try:
-          ctime = os.path.getctime(fn)
           is_uploaded = getxattr(fn, UPLOAD_ATTR_NAME) == UPLOAD_ATTR_VALUE
         except OSError:
           cloudlog.event("uploader_getxattr_failed", key=key, fn=fn)
@@ -113,19 +109,14 @@ class Uploader:
         if is_uploaded:
           continue
 
-        # limit uploading on metered connections
-        if metered:
-          dt = datetime.timedelta(hours=12)
-          if logdir in self.immediate_folders and (datetime.datetime.now() - datetime.datetime.fromtimestamp(ctime)) < dt:
-            continue
-
-          if name == "qcamera.ts" and not any(logdir.startswith(r.split('|')[-1]) for r in requested_routes):
-            continue
-
         yield name, key, fn
 
   def next_file_to_upload(self, metered: bool) -> tuple[str, str, str] | None:
     upload_files = list(self.list_upload_files(metered))
+    if metered:
+      # Make new drives visible first instead of clearing the full backlog.
+      # Within that drive, send the earliest pending segment first.
+      return max(upload_files, key=lambda f: f[1].split("/")[0].rsplit("--", 1)[0], default=None)
 
     for name, key, fn in upload_files:
       if any(f in fn for f in self.immediate_folders):
@@ -211,7 +202,8 @@ class Uploader:
 
 
   def step(self, network_type: int, metered: bool) -> bool | None:
-    d = self.next_file_to_upload(metered)
+    limited_network = metered or network_type in CELLULAR_NETWORK_TYPES
+    d = self.next_file_to_upload(limited_network)
     if d is None:
       return None
 

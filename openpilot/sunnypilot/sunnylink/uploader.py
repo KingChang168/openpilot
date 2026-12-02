@@ -20,6 +20,7 @@ from openpilot.system.loggerd.xattr_cache import getxattr, setxattr
 from openpilot.common.swaglog import cloudlog
 
 NetworkType = log.DeviceState.NetworkType
+UNMETERED_UPLOAD_NETWORKS = {NetworkType.schema.enumerants[name] for name in ("wifi", "ethernet")}
 UPLOAD_ATTR_NAME = 'user.sunny.upload'
 UPLOAD_ATTR_VALUE = b'1'
 
@@ -222,6 +223,10 @@ class Uploader:
 
 
   def step(self, network_type: int, metered: bool) -> bool | None:
+    # Do not send a second copy or videos over cellular, even if the user
+    # has disabled Cellular Metered. The comma uploader handles LTE qlogs.
+    if metered or network_type not in UNMETERED_UPLOAD_NETWORKS:
+      return None
     d = self.next_file_to_upload(metered)
     if d is None:
       return None

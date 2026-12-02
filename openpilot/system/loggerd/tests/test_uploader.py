@@ -6,7 +6,8 @@ from pathlib import Path
 from openpilot.common.hardware.hw import Paths
 
 from openpilot.common.swaglog import cloudlog
-from openpilot.system.loggerd.uploader import clear_locks, main, Uploader, UPLOAD_ATTR_NAME, UPLOAD_ATTR_VALUE
+from openpilot.sunnypilot.sunnylink.uploader import Uploader as SunnylinkUploader
+from openpilot.system.loggerd.uploader import clear_locks, main, NetworkType, Uploader, UPLOAD_ATTR_NAME, UPLOAD_ATTR_VALUE
 
 from openpilot.system.loggerd.tests.loggerd_tests_common import UploaderTestCase
 
@@ -156,6 +157,39 @@ class TestUploader(UploaderTestCase):
     for f_path in f_paths:
       fn = f_path.with_suffix(f_path.suffix.replace(".zst", ""))
       assert all(candidate[2] != str(fn) for candidate in uploader.list_upload_files(metered=False)), "Locked file selected for upload"
+
+  def test_cellular_uploads_newest_drive_qlog_before_backlog(self, mocker):
+    old_segment = self.seg_format.format(0)
+    new_segment = self.seg_format2.format(0)
+    self.make_file_with_data(old_segment, "qlog.zst", 1)
+    new_log = self.make_file_with_data(new_segment, "qlog.zst", 1)
+    self.make_file_with_data(self.seg_format2.format(1), "qlog.zst", 1)
+    for name in ("qcamera.ts", "rlog.zst"):
+      self.make_file_with_data(new_segment, name, 1)
+
+    uploader = Uploader("0000000000000000", Paths.log_root())
+    assert all(f[0] == "qlog.zst" for f in uploader.list_upload_files(metered=True))
+    upload = mocker.patch.object(uploader, "upload", return_value=True)
+    network = NetworkType.schema.enumerants["cell4G"]
+    assert uploader.step(network, metered=False)
+    upload.assert_called_once_with("qlog.zst", f"{new_segment}/qlog.zst", str(new_log), network, False)
+
+  def test_video_stays_available_on_unmetered_wifi(self):
+    video = self.make_file_with_data(self.seg_dir, "qcamera.ts", 1)
+    uploader = Uploader("0000000000000000", Paths.log_root())
+    assert uploader.next_file_to_upload(metered=True) is None
+    assert uploader.next_file_to_upload(metered=False)[2] == str(video)
+
+  def test_sunnylink_does_not_duplicate_cellular_uploads(self, mocker):
+    uploader = object.__new__(SunnylinkUploader)
+    select = mocker.patch.object(uploader, "next_file_to_upload", return_value=None)
+    network = NetworkType.schema.enumerants
+    for name in ("cell4G", "cell5G", "none"):
+      assert uploader.step(network[name], metered=False) is None
+    assert uploader.step(network["wifi"], metered=True) is None
+    select.assert_not_called()
+    assert uploader.step(network["wifi"], metered=False) is None
+    select.assert_called_once_with(False)
 
   def test_no_upload_with_xattr(self):
     f_paths = self.gen_files(lock=False, xattr=UPLOAD_ATTR_VALUE)
