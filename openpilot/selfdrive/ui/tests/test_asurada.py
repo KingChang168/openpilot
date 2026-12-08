@@ -6,7 +6,8 @@ import wave
 import numpy as np
 
 from openpilot.selfdrive.ui.asurada import (
-  ARM_WINDOW_NS, DURATION_NS, FRESH_NS, HOLD_NS, PEDAL_HOLD_NS, PEDAL_RELEASE_NS, SAMPLE_RATE, START_LEAD_NS,
+  ARM_WINDOW_NS, DURATION_NS, FRESH_NS, FUTURE_NS, HOLD_NS, INVALID_GRACE_NS, PEDAL_HOLD_NS, PEDAL_RELEASE_NS,
+  SAMPLE_RATE, START_LEAD_NS,
   BoostTrigger, accel_pedal, audio_slice, fresh, gateway_gear, is_warning, load_audio,
 )
 
@@ -15,6 +16,7 @@ MS = 1_000_000
 HOLD_MS = PEDAL_HOLD_NS // MS
 COMMIT_MS = (PEDAL_HOLD_NS - START_LEAD_NS) // MS
 WINDOW_MS = ARM_WINDOW_NS // MS
+GRACE_MS = INVALID_GRACE_NS // MS
 
 
 class Drive:
@@ -217,7 +219,8 @@ class TestAsurada(unittest.TestCase):
     d = Drive()
     d.shift(S)
     d.step(S, 60, ms=HOLD_MS)
-    self.assertEqual(d.step(None, 60), 0)
+    self.assertEqual(d.step(None, 60, ms=GRACE_MS), d.trigger.start_ns)  # invalid frames at 0..280 ms
+    self.assertEqual(d.step(None, 60), 0)  # GRACE_MS after the first invalid frame
     self.assertEqual(d.trigger.reason, "CAN_INVALID")
     self.assertEqual(d.step(S, None), 0)
     # Unknown -> S is not a verified shift.
@@ -234,11 +237,63 @@ class TestAsurada(unittest.TestCase):
     self.assertTrue(is_warning(user_prompt, 0))
     self.assertTrue(is_warning(critical, 0))
 
+  def test_brief_can_gap_keeps_running(self):
+    # 12/8: a single invalid frame mid-run ended every run.
+    for gear, pedal in ((None, 60), (S, None), (5, 60)):
+      d = Drive()
+      d.shift(S)
+      start = d.step(S, 60, ms=HOLD_MS)
+      self.assertTrue(start)
+      self.assertEqual(d.step(gear, pedal, ms=GRACE_MS - 40), start)
+      self.assertEqual(d.step(S, 60, ms=2000), start)
+      # The grace restarts after good data.
+      self.assertEqual(d.step(gear, pedal, ms=GRACE_MS - 40), start)
+      self.assertEqual(d.step(S, 60), start)
+
+  def test_can_gap_outside_a_run_is_not_held(self):
+    d = Drive()
+    d.shift(S)
+    self.assertEqual(d.step(None, 60), 0)
+    self.assertEqual(d.trigger.reason, "CAN_INVALID")
+
+  def test_state_invalid_mid_run_ends_at_once(self):
+    d = Drive()
+    d.shift(S)
+    d.step(S, 60, ms=HOLD_MS)
+    self.assertEqual(d.step(S, 60, valid=False), 0)
+    self.assertEqual(d.trigger.reason, "STATE_INVALID")
+
+  def test_lever_back_to_d_while_accelerating_keeps_running(self):
+    for path in ((S,), (M, S)):
+      d = Drive()
+      d.shift(path[0])
+      start = d.step(path[0], 70, ms=HOLD_MS)
+      self.assertTrue(start)
+      for gear in path[1:] + (D,):
+        self.assertEqual(d.step(gear, 70, ms=1000), start, path)
+      self.assertEqual(d.step(D, 70, ms=2000), start, path)
+
+  def test_lift_after_back_to_d_ends(self):
+    d = Drive()
+    d.shift(S)
+    start = d.step(S, 70, ms=HOLD_MS)
+    self.assertEqual(d.step(D, 70, ms=1000), start)
+    self.assertEqual(d.step(D, 0, ms=PEDAL_RELEASE_NS // MS - 20), start)
+    self.assertEqual(d.step(D, 0, ms=40), 0)
+    self.assertEqual(d.trigger.reason, "PEDAL_RELEASED")
+    # Back in D is not a new shift; going to S again re-arms.
+    self.assertEqual(d.step(D, 70, ms=1000), 0)
+    d.shift(S, frm=D)
+    self.assertEqual(d.trigger.reason, "ARMED")
+
   def test_fresh(self):
     self.assertTrue(fresh(FRESH_NS, 1))
     self.assertFalse(fresh(FRESH_NS + 1, 1))
-    self.assertFalse(fresh(FRESH_NS, FRESH_NS + 1))
     self.assertFalse(fresh(FRESH_NS, 0))
+    # Stamped just after now_ns was sampled: read during the same drain, so it is fresh.
+    self.assertTrue(fresh(FRESH_NS, FRESH_NS + 1))
+    self.assertTrue(fresh(FRESH_NS, FRESH_NS + FUTURE_NS))
+    self.assertFalse(fresh(FRESH_NS, FRESH_NS + FUTURE_NS + 1))
 
   def test_audio_mix_and_buffer_edges(self):
     directory = Path(__file__).resolve().parents[2] / "assets/sounds/asurada"

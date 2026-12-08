@@ -45,6 +45,12 @@ HOLD_NS = 300_000_000
 # Commit this much before the presentation time so soundd can line up audio.
 START_LEAD_NS = 200_000_000
 FRESH_NS = 200_000_000
+# The caller samples now_ns before draining the socket, so a packet published during the
+# drain is stamped slightly after now_ns. Those are the freshest samples, not stale ones;
+# rejecting them ended every run on the 2026-12-08 drive (1866 false CAN_INVALIDs).
+FUTURE_NS = 50_000_000
+# During a run, CAN input may be missing or invalid this long before the run ends.
+INVALID_GRACE_NS = 300_000_000
 SAMPLE_RATE = 48_000
 VOICE_CUES = (
   (0, "boost-start.wav"),
@@ -72,7 +78,7 @@ def accel_pedal(frames):
 
 
 def fresh(now_ns, stamp_ns):
-  return stamp_ns != 0 and 0 <= now_ns - stamp_ns < FRESH_NS
+  return stamp_ns != 0 and -FUTURE_NS <= now_ns - stamp_ns < FRESH_NS
 
 
 # selfdriveState.alertStatus: 0 normal, 1 userPrompt, 2 critical.
@@ -96,6 +102,7 @@ class BoostTrigger:
     self.start_ns = 0
     self.press_ns = 0       # when the current qualifying press began
     self.release_ns = 0     # when the pedal dropped below the threshold during a run
+    self.invalid_ns = 0     # when CAN input went missing during a run
     self.reason = "INIT"    # why the trigger is idle, or why the last run ended
 
   def _stop(self, reason):
@@ -104,6 +111,7 @@ class BoostTrigger:
     self.start_ns = 0
     self.press_ns = 0
     self.release_ns = 0
+    self.invalid_ns = 0
     self.reason = reason
     return 0
 
@@ -116,7 +124,13 @@ class BoostTrigger:
     """Return the countdown start time (0 when idle). Read `reason` for why."""
     if not valid or gear not in VALID_GEARS or pedal is None:
       self.prev_gear = None
+      if valid and self.start_ns:
+        # A brief CAN gap mid-run keeps the run; only a sustained one ends it.
+        self.invalid_ns = self.invalid_ns or now_ns
+        if now_ns - self.invalid_ns < INVALID_GRACE_NS and now_ns < self.start_ns + DURATION_NS + HOLD_NS:
+          return self.start_ns
       return self._stop("CAN_INVALID" if valid else "STATE_INVALID")
+    self.invalid_ns = 0
 
     in_s_m = gear in BOOST_GEARS
     if in_s_m and self.prev_gear is not None and self.prev_gear not in BOOST_GEARS and not self.start_ns:
@@ -128,7 +142,8 @@ class BoostTrigger:
 
     if self.start_ns:
       held = pedal >= PEDAL_OFF_PCT
-      # The paddle mode may drop back to D mid-run; only the driver's inputs end it.
+      # Shifting back to D mid-run (lever S/M -> D, or the paddle mode reverting) keeps
+      # the run while the driver is still accelerating; only the driver's inputs end it.
       if brake:
         return self._stop("BRAKE")
       if alert:
