@@ -22,7 +22,7 @@ SAMPLE_RATE = 48000
 SAMPLE_BUFFER = 4096 # (approx 100ms)
 MAX_VOLUME = 1.0
 MIN_VOLUME = 0.1
-ASURADA_MIN_VOLUME = 0.85
+ASURADA_VOLUME = 1.0  # the timeline is already normalized; do not follow cabin noise down
 ALERT_RAMP_TIME = 4 # seconds to ramp to max volume for warningImmediate
 SELFDRIVE_STATE_TIMEOUT = 5 # 5 seconds
 FILTER_DT = 1. / (micd.SAMPLE_RATE / micd.FFT_SAMPLES)
@@ -154,8 +154,7 @@ class Soundd(QuietMode):
       offset = round((dac_ns - start_ns) * SAMPLE_RATE / 1e9)
       available = max(0, min(frames, round((expires_ns - dac_ns) * SAMPLE_RATE / 1e9)))
       if available:
-        volume = max(ASURADA_MIN_VOLUME, self.current_volume)
-        sound[:available] += audio_slice(self._asurada_audio, offset, available) * volume
+        sound[:available] += audio_slice(self._asurada_audio, offset, available) * ASURADA_VOLUME
       sound = np.clip(sound, -1.0, 1.0)
     data_out[:frames, 0] = sound
 

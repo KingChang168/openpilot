@@ -52,6 +52,8 @@ FUTURE_NS = 50_000_000
 # During a run, CAN input may be missing or invalid this long before the run ends.
 INVALID_GRACE_NS = 300_000_000
 SAMPLE_RATE = 48_000
+# load_audio() normalizes the mixed timeline to this peak; soundd plays it at full volume.
+PEAK = 0.95
 VOICE_CUES = (
   (0, "boost-start.wav"),
   (5, "five-second-callout.wav"),
@@ -205,6 +207,10 @@ def load_audio(directory: Path):
     for second in range(10):
       start = second * SAMPLE_RATE + SAMPLE_RATE // 2
       timeline[start:start + len(beep)] += beep
+  # The clips peak around 0.47, too quiet in the car; bring the whole mix up to PEAK.
+  peak = float(np.abs(timeline).max())
+  if peak > 0:
+    timeline *= PEAK / peak
   return np.clip(timeline, -1.0, 1.0)
 
 

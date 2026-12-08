@@ -7,7 +7,7 @@ import numpy as np
 
 from openpilot.selfdrive.ui.asurada import (
   ARM_WINDOW_NS, DURATION_NS, FRESH_NS, FUTURE_NS, HOLD_NS, INVALID_GRACE_NS, PEDAL_HOLD_NS, PEDAL_RELEASE_NS,
-  SAMPLE_RATE, START_LEAD_NS,
+  PEAK, SAMPLE_RATE, START_LEAD_NS,
   BoostTrigger, accel_pedal, audio_slice, fresh, gateway_gear, is_warning, load_audio,
 )
 
@@ -305,12 +305,17 @@ class TestAsurada(unittest.TestCase):
       with wave.open(str(directory / filename), "rb") as file:
         return np.frombuffer(file.readframes(file.getnframes()), dtype="<i2").astype(np.float32) / 32768
 
+    # The whole mix is scaled by one gain so its peak is PEAK.
+    self.assertAlmostEqual(float(np.abs(timeline).max()), PEAK, places=5)
     opening = samples("boost-start.wav")
+    count = samples("count-3.wav")
+    gain = timeline[7 * SAMPLE_RATE + np.argmax(np.abs(count))] / count[np.argmax(np.abs(count))]
+    self.assertGreater(gain, 1.5)  # the raw clips peak around 0.47
     beep = samples("beep.wav") * 0.20
     midpoint = SAMPLE_RATE // 2
-    np.testing.assert_allclose(timeline[midpoint:midpoint + len(beep)], opening[midpoint:midpoint + len(beep)] + beep)
-    count = samples("count-3.wav")
-    np.testing.assert_array_equal(timeline[7 * SAMPLE_RATE:7 * SAMPLE_RATE + len(count)], count)
+    np.testing.assert_allclose(timeline[midpoint:midpoint + len(beep)],
+                               (opening[midpoint:midpoint + len(beep)] + beep) * gain, rtol=1e-5, atol=1e-6)
+    np.testing.assert_allclose(timeline[7 * SAMPLE_RATE:7 * SAMPLE_RATE + len(count)], count * gain, rtol=1e-5, atol=1e-6)
     np.testing.assert_array_equal(audio_slice(timeline, -2, 5), np.r_[0, 0, timeline[:3]])
     np.testing.assert_array_equal(audio_slice(timeline, len(timeline) - 2, 5), np.r_[timeline[-2:], 0, 0, 0])
 
