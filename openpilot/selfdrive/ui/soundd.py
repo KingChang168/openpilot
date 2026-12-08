@@ -12,7 +12,7 @@ from openpilot.common.realtime import Ratekeeper
 from openpilot.common.utils import retry
 from openpilot.common.swaglog import cloudlog
 
-from openpilot.selfdrive.ui.asurada import DURATION_NS, FRESH_NS, audio_slice, fresh, load_audio, stopped_without_brake
+from openpilot.selfdrive.ui.asurada import DURATION_NS, FRESH_NS, WARNING_SOUNDS, audio_slice, fresh, is_warning, load_audio
 from openpilot.system import micd
 from openpilot.common.hardware import HARDWARE
 
@@ -146,17 +146,18 @@ class Soundd(QuietMode):
       cloudlog.warning(f"soundd stream over/underflow: {status}")
     start_ns, expires_ns = self._asurada_lease
     now_ns = time.monotonic_ns()
-    if (start_ns and now_ns < expires_ns and self.current_alert == AudibleAlert.none
+    # Informational chimes (engage/disengage...) are mixed in; warning sounds take over alone.
+    sound = self.get_sound_data(frames)
+    if (start_ns and now_ns < expires_ns and int(self.current_alert) not in WARNING_SOUNDS
         and self._asurada_audio is not None):
       dac_ns = now_ns + round(max(0.0, time_info.outputBufferDacTime - time_info.currentTime) * 1e9)
       offset = round((dac_ns - start_ns) * SAMPLE_RATE / 1e9)
       available = max(0, min(frames, round((expires_ns - dac_ns) * SAMPLE_RATE / 1e9)))
-      data_out[:frames, 0] = 0
       if available:
         volume = max(ASURADA_MIN_VOLUME, self.current_volume)
-        data_out[:available, 0] = audio_slice(self._asurada_audio, offset, available) * volume
-    else:
-      data_out[:frames, 0] = self.get_sound_data(frames)
+        sound[:available] += audio_slice(self._asurada_audio, offset, available) * volume
+      sound = np.clip(sound, -1.0, 1.0)
+    data_out[:frames, 0] = sound
 
   def update_asurada(self, sm, now_ns):
     if self._asurada_audio is None:
@@ -164,14 +165,17 @@ class Soundd(QuietMode):
     ui_stamp = sm.logMonoTime["uiDebug"]
     start = sm["uiDebug"].asuradaStartMonoTime
     drive_state = sm["selfdriveState"]
-    services = ("carState", "selfdriveState", "selfdriveStateSP")
+    # The UI owns the trigger (S/M + throttle). soundd only re-checks the
+    # conditions that must silence it at once: brake, warnings and stale data.
+    # ACC / MADS state and informational alerts do not matter.
+    services = ("carState", "selfdriveState")
     state_stamps = [sm.logMonoTime[service] for service in services]
     states_fresh = all(sm.valid[service] for service in services)
     allowed = (fresh(now_ns, ui_stamp) and states_fresh
                and all(fresh(now_ns, stamp) for stamp in state_stamps)
-               and stopped_without_brake(sm["carState"]) and not drive_state.enabled and not sm["selfdriveStateSP"].mads.enabled
-               and drive_state.alertSize.raw == 0 and drive_state.alertSound.raw == 0
-               and self.current_alert == AudibleAlert.none)
+               and not sm["carState"].brakePressed
+               and not is_warning(drive_state.alertStatus.raw, drive_state.alertSound.raw)
+               and int(self.current_alert) not in WARNING_SOUNDS)
     if start and not allowed:
       self._asurada_blocked_start = start
     if start and allowed and start != self._asurada_blocked_start and now_ns < start + DURATION_NS:

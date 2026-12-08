@@ -1,4 +1,13 @@
-"""Read-only Caddy gear trigger and ASURADA presentation timing."""
+"""Read-only Caddy throttle/gear trigger and ASURADA presentation timing.
+
+A shift from D (or any other gear) into S/M arms one run. If the driver starts
+accelerating within ARM_WINDOW_NS of that shift (pedal at or above PEDAL_ON_PCT
+for PEDAL_HOLD_NS, no brake), the countdown starts. Staying in S/M, e.g. for a
+hill climb, never re-arms. A run ends on the brake, an openpilot alert, or the
+pedal staying below PEDAL_ON_PCT for PEDAL_RELEASE_NS. A downshift for engine
+braking has no pedal, so it only triggers if the driver accelerates within the
+window. ASURADA never controls the car.
+"""
 
 from pathlib import Path
 import wave
@@ -8,14 +17,30 @@ import numpy as np
 
 PARAM = "AsuradaBoostEnabled"
 CADDY = "VOLKSWAGEN_CADDY_MK5"
-GATEWAY_ADDRESS = 0x3DC
-# Provisional Caddy trigger codes, not a definition of the individual manual gears.
-# Do not add other raw values until a labeled shift log confirms them.
-BOOST_GEARS = (9, 13)
-# An unverified value must neither trigger nor re-arm the countdown.
-VALID_GEARS = (5, 6, 7, 8, 9, 10, 13)
+
+GATEWAY_ADDRESS = 0x3DC  # Gateway_73
+MOTOR_51_ADDRESS = 0x10B  # Motor_51
+
+# Gateway_73.GE_Fahrstufe as seen on the Caddy in 2026-12-07/08 logs:
+#   8 = D, 9 = S (lever), 13 = M (lever in the tiptronic gate),
+#   14 = temporary manual from D via the paddles (reverts to D by itself).
+GEAR_S = 9
+GEAR_M_LEVER = 13
+GEAR_M_PADDLE = 14
+BOOST_GEARS = (GEAR_S, GEAR_M_LEVER, GEAR_M_PADDLE)
+VALID_GEARS = (5, 6, 7, 8, 9, 10, 13, 14)
+
+# Pedal thresholds. 30 % is the driver's typical cruising depth; in S/M the car
+# starts to accelerate about 0.5 s after crossing it (median of 47 presses).
+PEDAL_ON_PCT = 30.0
+PEDAL_HOLD_NS = 500_000_000
+PEDAL_RELEASE_NS = 500_000_000
+# The qualifying press must begin within this long after shifting into S/M.
+ARM_WINDOW_NS = 10_000_000_000
+
 DURATION_NS = 10_000_000_000
 HOLD_NS = 300_000_000
+# Commit this much before the presentation time so soundd can line up audio.
 START_LEAD_NS = 200_000_000
 FRESH_NS = 200_000_000
 SAMPLE_RATE = 48_000
@@ -36,57 +61,112 @@ def gateway_gear(frames):
   return None
 
 
+def accel_pedal(frames):
+  for frame in reversed(frames):
+    if frame.address == MOTOR_51_ADDRESS and frame.src == 0 and len(frame.dat) >= 4:
+      # Motor_51.Accel_Pedal_Pressure: start bit 12, width 9, Intel, 0.4 %/bit.
+      return ((int.from_bytes(frame.dat[:4], "little") >> 12) & 0x1FF) * 0.4
+  return None
+
+
 def fresh(now_ns, stamp_ns):
   return stamp_ns != 0 and 0 <= now_ns - stamp_ns < FRESH_NS
 
 
-def stopped_without_brake(car_state):
-  return car_state.canValid and car_state.standstill and car_state.vEgoRaw == 0 and not car_state.brakePressed
+# selfdriveState.alertStatus: 0 normal, 1 userPrompt, 2 critical.
+ALERT_STATUS_NORMAL = 0
+# AudibleAlert: warningSoft, warningImmediate, prompt, promptRepeat, promptDistracted.
+# engage / disengage / refuse and other chimes are informational.
+WARNING_SOUNDS = (4, 5, 6, 7, 8)
 
 
-class GearTrigger:
+def is_warning(alert_status, alert_sound):
+  """Only warnings stop ASURADA; ACC/MADS state and informational alerts are covered."""
+  return alert_status != ALERT_STATUS_NORMAL or alert_sound in WARNING_SOUNDS
+
+
+class BoostTrigger:
+  """One run per shift into S/M; every decision is visible through `reason`."""
+
   def __init__(self):
-    self.gear = None
+    self.prev_gear = None
+    self.shift_ns = 0       # when the driver shifted into S/M; 0 = not armed
     self.start_ns = 0
-    self.pending_until_ns = 0
-    self.presented = False
+    self.press_ns = 0       # when the current qualifying press began
+    self.release_ns = 0     # when the pedal dropped below the threshold during a run
+    self.reason = "INIT"    # why the trigger is idle, or why the last run ended
 
-  def _cancel(self):
+  def _stop(self, reason):
+    # Any end of a run, or any invalid input, uses up the shift.
+    self.shift_ns = 0
     self.start_ns = 0
-    self.pending_until_ns = 0
+    self.press_ns = 0
+    self.release_ns = 0
+    self.reason = reason
+    return 0
 
-  def update(self, now_ns, gear, allowed, *, road_ready):
-    gear = gear if gear in VALID_GEARS else None
-    changed = self.gear is not None and self.gear != gear
-    self.gear = gear
-    if gear not in BOOST_GEARS:
-      # Reset a completed/cancelled run only on a verified exit from S/M.
-      if gear is not None:
-        self.presented = False
-      self._cancel()
-      return 0
-    if not allowed:
-      self._cancel()
-      return 0
+  def _idle(self, reason):
+    self.press_ns = 0
+    self.reason = reason
+    return 0
+
+  def update(self, now_ns, gear, pedal, *, brake, alert, road_ready, valid=True):
+    """Return the countdown start time (0 when idle). Read `reason` for why."""
+    if not valid or gear not in VALID_GEARS or pedal is None:
+      self.prev_gear = None
+      return self._stop("CAN_INVALID" if valid else "STATE_INVALID")
+
+    in_s_m = gear in BOOST_GEARS
+    if in_s_m and self.prev_gear is not None and self.prev_gear not in BOOST_GEARS and not self.start_ns:
+      # D -> S, D -> M (paddle) or any other verified gear -> S/M. S <-> M is not a new shift.
+      self.shift_ns = now_ns
+      self.press_ns = 0
+    self.prev_gear = gear
+    pressed = pedal >= PEDAL_ON_PCT
 
     if self.start_ns:
-      if not road_ready or now_ns >= self.start_ns + DURATION_NS + HOLD_NS:
-        self._cancel()
-        return 0
-      if now_ns >= self.start_ns:
-        self.presented = True
+      # The paddle mode may drop back to D mid-run; only the driver's inputs end it.
+      if brake:
+        return self._stop("BRAKE")
+      if alert:
+        return self._stop("ALERT")
+      if not road_ready:
+        return self._stop("ROAD_NOT_READY")
+      if not pressed and now_ns < self.start_ns:
+        # Lifted during the lead-in: never show a run that did not happen.
+        return self._stop("PEDAL_RELEASED")
+      if pressed:
+        self.release_ns = 0
+      else:
+        self.release_ns = self.release_ns or now_ns
+        if now_ns - self.release_ns >= PEDAL_RELEASE_NS:
+          return self._stop("PEDAL_RELEASED")
+      if now_ns >= self.start_ns + DURATION_NS + HOLD_NS:
+        return self._stop("COMPLETE")
       return self.start_ns
 
-    # S/M transitions can retry a missed trigger, but not a countdown that
-    # was already shown. Never start just because the brake was released.
-    if changed and not self.presented:
-      self.pending_until_ns = now_ns + FRESH_NS
-    if now_ns >= self.pending_until_ns:
-      self.pending_until_ns = 0
-    elif road_ready:
-      self.start_ns = now_ns + START_LEAD_NS
-      self.pending_until_ns = 0
-    return self.start_ns
+    if not in_s_m:
+      self.shift_ns = 0
+      return self._idle("NOT_S_M")
+    if not self.shift_ns:
+      return self._idle("NOT_ARMED")
+    # The press must begin inside the window; one that began in time may finish its hold.
+    if not self.press_ns and now_ns - self.shift_ns > ARM_WINDOW_NS:
+      return self._stop("WINDOW_EXPIRED")
+
+    for blocked, reason in ((not pressed, "ARMED"), (brake, "BRAKE"),
+                            (alert, "ALERT"), (not road_ready, "ROAD_NOT_READY")):
+      if blocked:
+        return self._idle(reason)
+
+    self.press_ns = self.press_ns or now_ns
+    if now_ns - self.press_ns >= PEDAL_HOLD_NS - START_LEAD_NS:
+      self.start_ns = self.press_ns + PEDAL_HOLD_NS
+      self.release_ns = 0
+      self.reason = "START"
+      return self.start_ns
+    self.reason = "HOLDING"
+    return 0
 
 
 def load_audio(directory: Path):

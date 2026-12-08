@@ -6,8 +6,34 @@ import wave
 import numpy as np
 
 from openpilot.selfdrive.ui.asurada import (
-  DURATION_NS, FRESH_NS, HOLD_NS, SAMPLE_RATE, START_LEAD_NS, GearTrigger, audio_slice, fresh, gateway_gear, load_audio, stopped_without_brake,
+  ARM_WINDOW_NS, DURATION_NS, FRESH_NS, HOLD_NS, PEDAL_HOLD_NS, PEDAL_RELEASE_NS, SAMPLE_RATE, START_LEAD_NS,
+  BoostTrigger, accel_pedal, audio_slice, fresh, gateway_gear, is_warning, load_audio,
 )
+
+D, S, M, PADDLE = 8, 9, 13, 14
+MS = 1_000_000
+HOLD_MS = PEDAL_HOLD_NS // MS
+COMMIT_MS = (PEDAL_HOLD_NS - START_LEAD_NS) // MS
+WINDOW_MS = ARM_WINDOW_NS // MS
+
+
+class Drive:
+  """Feed a BoostTrigger at 20 ms steps, like the 50 Hz pedal signal."""
+
+  def __init__(self):
+    self.trigger = BoostTrigger()
+    self.now = 1_000_000_000
+
+  def step(self, gear, pedal, ms=20, brake=False, alert=False, road_ready=True, valid=True):
+    start = 0
+    for _ in range(max(1, ms // 20)):
+      self.now += 20 * MS
+      start = self.trigger.update(self.now, gear, pedal, brake=brake, alert=alert, road_ready=road_ready, valid=valid)
+    return start
+
+  def shift(self, to_gear, pedal=0, frm=D, **kwargs):
+    self.step(frm, pedal, **kwargs)
+    return self.step(to_gear, pedal, **kwargs)
 
 
 class TestAsurada(unittest.TestCase):
@@ -20,85 +46,187 @@ class TestAsurada(unittest.TestCase):
     frame.dat = b"short"
     self.assertIsNone(gateway_gear([frame]))
 
-  def test_edge_and_cancellation(self):
-    trigger = GearTrigger()
-    now = 1_000_000_000
-    self.assertEqual(trigger.update(now, 13, True, road_ready=True), 0)
-    self.assertEqual(trigger.update(now, 8, False, road_ready=True), 0)
-    start = trigger.update(now, 13, True, road_ready=True)
-    self.assertEqual(start, now + START_LEAD_NS)
-    self.assertEqual(trigger.update(now + 1, 13, False, road_ready=True), 0)
-    self.assertEqual(trigger.update(now + 2, 13, True, road_ready=True), 0)
-    self.assertEqual(trigger.update(now + 3, 15, True, road_ready=True), 0)
-    self.assertEqual(trigger.update(now + 4, 13, True, road_ready=True), 0)
-    self.assertEqual(trigger.update(now + 5, 8, True, road_ready=True), 0)
-    start = trigger.update(now + 6, 13, True, road_ready=True)
-    self.assertEqual(trigger.update(start, 13, True, road_ready=True), start)
-    self.assertEqual(trigger.update(start + DURATION_NS + HOLD_NS - 1, 13, True, road_ready=True), start)
-    self.assertEqual(trigger.update(start + DURATION_NS + HOLD_NS, 13, True, road_ready=True), 0)
-    self.assertEqual(trigger.update(start + DURATION_NS + HOLD_NS + 1, 9, True, road_ready=True), 0)
+  def test_motor_51_pedal(self):
+    # Real frame from the 2026-12-08 drive: 0x5B raw -> 36.4 %
+    dat = bytes.fromhex("cbbf050000507efe000000020008ff0100000000000000000000000000000000")
+    self.assertAlmostEqual(accel_pedal([SimpleNamespace(address=0x10B, src=0, dat=dat)]), 36.4)
+    self.assertIsNone(accel_pedal([SimpleNamespace(address=0x10B, src=128, dat=dat)]))
 
-  def test_s_and_m_share_one_activation(self):
-    trigger = GearTrigger()
-    now = 1_000_000_000
-    self.assertEqual(trigger.update(now, 8, True, road_ready=True), 0)
-    start = trigger.update(now + 1, 9, True, road_ready=True)
-    self.assertEqual(start, now + 1 + START_LEAD_NS)
-    self.assertEqual(trigger.update(start + 1, 13, True, road_ready=True), start)
-    self.assertEqual(trigger.update(start + 2, 9, True, road_ready=True), start)
-    self.assertEqual(trigger.update(start + 3, 14, True, road_ready=True), 0)
-    self.assertEqual(trigger.update(start + 4, 13, True, road_ready=True), 0)
-    self.assertEqual(trigger.update(start + 5, 9, True, road_ready=True), 0)
-    self.assertEqual(trigger.update(start + 6, 8, True, road_ready=True), 0)
-    self.assertEqual(trigger.update(start + 7, 13, True, road_ready=True), start + 7 + START_LEAD_NS)
+  def test_shift_then_accelerate_starts(self):
+    for gear in (S, M, PADDLE):
+      d = Drive()
+      d.shift(gear)
+      self.assertEqual(d.trigger.reason, "ARMED")
+      d.step(gear, 0, ms=3000)
+      self.assertEqual(d.step(gear, 45, ms=COMMIT_MS - 40), 0)
+      start = d.step(gear, 45, ms=60)
+      self.assertTrue(start, gear)
+      self.assertGreater(start, d.now)  # presentation is still in the lead-in
+      self.assertEqual(d.trigger.reason, "START")
 
-  def test_brake_gate_retry_and_immediate_cancel(self):
-    trigger = GearTrigger()
-    now = 1_000_000_000
-    cs = SimpleNamespace(canValid=True, standstill=True, vEgoRaw=0.0, gasPressed=False, brakePressed=True)
-    self.assertEqual(trigger.update(now, 8, stopped_without_brake(cs), road_ready=True), 0)
-    self.assertEqual(trigger.update(now + 1, 9, stopped_without_brake(cs), road_ready=True), 0)
-    cs.brakePressed = False
-    self.assertEqual(trigger.update(now + 2, 9, stopped_without_brake(cs), road_ready=True), 0)
-    start = trigger.update(now + 3, 13, stopped_without_brake(cs), road_ready=True)
-    self.assertEqual(start, now + 3 + START_LEAD_NS)
-    self.assertEqual(trigger.update(start, 13, stopped_without_brake(cs), road_ready=True), start)
-    cs.brakePressed = True
-    self.assertEqual(trigger.update(start + 1, 13, stopped_without_brake(cs), road_ready=True), 0)
-    cs.brakePressed = False
-    self.assertEqual(trigger.update(start + 2, 9, stopped_without_brake(cs), road_ready=True), 0)
+  def test_shift_while_already_pressing_starts(self):
+    # Paddle kickdown at speed: pedal is already deep when the shift happens.
+    d = Drive()
+    d.step(D, 80, ms=1000)
+    d.step(PADDLE, 80)
+    self.assertTrue(d.step(PADDLE, 80, ms=HOLD_MS))
 
-  def test_missing_render_frame_does_not_eat_eligible_shift(self):
-    trigger = GearTrigger()
-    now = 1_000_000_000
-    self.assertEqual(trigger.update(now, 8, True, road_ready=True), 0)
-    self.assertEqual(trigger.update(now + 1, 9, True, road_ready=False), 0)
-    start = trigger.update(now + 2, 9, True, road_ready=True)
-    self.assertEqual(start, now + 2 + START_LEAD_NS)
-    self.assertEqual(trigger.update(start, 9, True, road_ready=True), start)
-    self.assertEqual(trigger.update(start + 1, 9, True, road_ready=False), 0)
+  def test_staying_in_s_never_triggers(self):
+    # Hill climb: the drive starts already in S, or stays in S long after the shift.
+    d = Drive()
+    d.step(S, 0)
+    self.assertEqual(d.step(S, 60, ms=3000), 0)
+    self.assertEqual(d.trigger.reason, "NOT_ARMED")
+    d = Drive()
+    d.shift(S)
+    d.step(S, 10, ms=WINDOW_MS + 100)
+    self.assertEqual(d.trigger.reason, "NOT_ARMED")  # expired and logged once
+    self.assertEqual(d.step(S, 60, ms=3000), 0)
 
-  def test_pending_shift_expires_and_can_retry_on_mode_change(self):
-    trigger = GearTrigger()
-    now = 1_000_000_000
-    self.assertEqual(trigger.update(now, 8, True, road_ready=True), 0)
-    self.assertEqual(trigger.update(now + 1, 9, True, road_ready=False), 0)
-    self.assertEqual(trigger.update(now + 1 + FRESH_NS, 9, True, road_ready=True), 0)
-    start = trigger.update(now + 2 + FRESH_NS, 13, True, road_ready=True)
-    self.assertEqual(start, now + 2 + FRESH_NS + START_LEAD_NS)
+  def test_window_expires_at_ten_seconds(self):
+    d = Drive()
+    d.shift(S)
+    d.step(S, 0, ms=WINDOW_MS - 200)
+    self.assertTrue(d.step(S, 60, ms=HOLD_MS))  # press began inside the window
+    d = Drive()
+    d.shift(S)
+    d.step(S, 0, ms=WINDOW_MS + 40)
+    self.assertEqual(d.step(S, 60, ms=HOLD_MS), 0)
 
-  def test_stationary_and_fresh_gates(self):
+  def test_s_m_lever_switch_is_not_a_new_shift(self):
+    d = Drive()
+    d.step(S, 0)
+    d.step(M, 0)
+    self.assertEqual(d.step(M, 60, ms=1000), 0)
+    self.assertEqual(d.trigger.reason, "NOT_ARMED")
+
+  def test_one_run_per_shift(self):
+    d = Drive()
+    d.shift(S)
+    self.assertTrue(d.step(S, 60, ms=HOLD_MS))
+    d.step(S, 60, ms=2000)
+    d.step(S, 0, ms=PEDAL_RELEASE_NS // MS + 40)
+    self.assertEqual(d.trigger.reason, "NOT_ARMED")  # run ended, shift used up
+    self.assertEqual(d.step(S, 60, ms=2000), 0)
+    # Back to D and into S again re-arms.
+    d.shift(S)
+    self.assertTrue(d.step(S, 60, ms=HOLD_MS))
+
+  def test_leaving_s_m_before_accelerating_disarms(self):
+    d = Drive()
+    d.shift(PADDLE)
+    d.step(D, 0)  # paddle mode timed out
+    self.assertEqual(d.step(D, 60, ms=2000), 0)
+    self.assertEqual(d.trigger.reason, "NOT_S_M")
+
+  def test_engine_braking_downshift_without_throttle_never_starts(self):
+    d = Drive()
+    d.shift(PADDLE, brake=True)
+    self.assertEqual(d.step(PADDLE, 0, ms=WINDOW_MS + 500, brake=True), 0)
+    self.assertEqual(d.step(PADDLE, 0, ms=2000), 0)
+
+  def test_shift_with_brake_then_launch_starts(self):
+    # Standstill: shift with the brake held, release, launch within the window.
+    d = Drive()
+    d.shift(S, brake=True)
+    d.step(S, 0, ms=2000, brake=True)
+    self.assertEqual(d.trigger.reason, "ARMED")
+    d.step(S, 0, ms=500)
+    self.assertTrue(d.step(S, 40, ms=HOLD_MS))
+
+  def test_brake_blocks_hold_and_cancels_run(self):
+    d = Drive()
+    d.shift(S)
+    self.assertEqual(d.step(S, 50, ms=1000, brake=True), 0)
+    self.assertEqual(d.trigger.reason, "BRAKE")
+    start = d.step(S, 50, ms=HOLD_MS)
+    self.assertTrue(start)
+    self.assertEqual(d.step(S, 50, brake=True), 0)
+    self.assertEqual(d.trigger.reason, "BRAKE")
+    self.assertEqual(d.step(S, 50, ms=1000), 0)
+
+  def test_short_jab_does_not_start(self):
+    d = Drive()
+    d.shift(S)
+    d.step(S, 60, ms=200)
+    self.assertEqual(d.step(S, 10, ms=200), 0)
+    self.assertEqual(d.step(S, 60, ms=200), 0)  # hold timer restarted
+    self.assertTrue(d.step(S, 60, ms=HOLD_MS))
+
+  def test_lift_off_ends_after_release_time(self):
+    d = Drive()
+    d.shift(S)
+    start = d.step(S, 70, ms=HOLD_MS)
+    d.step(S, 70, ms=2000)
+    self.assertEqual(d.step(S, 10, ms=PEDAL_RELEASE_NS // MS - 40), start)
+    self.assertEqual(d.step(S, 50), start)  # back on the pedal resets the release timer
+    d.step(S, 10, ms=PEDAL_RELEASE_NS // MS - 40)
+    self.assertEqual(d.step(S, 10, ms=60), 0)
+    self.assertEqual(d.trigger.reason, "PEDAL_RELEASED")
+
+  def test_lift_in_lead_in_never_presents(self):
+    d = Drive()
+    d.shift(S)
+    start = d.step(S, 70, ms=COMMIT_MS + 20)
+    self.assertTrue(start)
+    self.assertLess(d.now, start)
+    self.assertEqual(d.step(S, 0), 0)
+    self.assertEqual(d.trigger.reason, "PEDAL_RELEASED")
+
+  def test_paddle_reverting_to_d_keeps_running(self):
+    d = Drive()
+    d.shift(PADDLE)
+    start = d.step(PADDLE, 80, ms=HOLD_MS)
+    self.assertEqual(d.step(D, 80, ms=3000), start)
+
+  def test_completes(self):
+    d = Drive()
+    d.shift(M)
+    start = d.step(M, 90, ms=HOLD_MS)
+    while d.now < start + DURATION_NS + HOLD_NS - 20 * MS:
+      self.assertEqual(d.step(M, 90), start)
+    self.assertEqual(d.step(M, 90), 0)
+    self.assertEqual(d.trigger.reason, "COMPLETE")
+    self.assertEqual(d.step(M, 90, ms=2000), 0)
+
+  def test_alert_road_and_invalid_data(self):
+    for kwargs, reason in (({"alert": True}, "ALERT"), ({"road_ready": False}, "ROAD_NOT_READY"),
+                           ({"valid": False}, "STATE_INVALID")):
+      d = Drive()
+      d.shift(S)
+      self.assertTrue(d.step(S, 60, ms=HOLD_MS))
+      self.assertEqual(d.step(S, 60, **kwargs), 0, reason)
+      self.assertEqual(d.trigger.reason, reason)
+    d = Drive()
+    d.shift(S)
+    d.step(S, 60, ms=HOLD_MS)
+    self.assertEqual(d.step(None, 60), 0)
+    self.assertEqual(d.trigger.reason, "CAN_INVALID")
+    self.assertEqual(d.step(S, None), 0)
+    # Unknown -> S is not a verified shift.
+    self.assertEqual(d.step(S, 60, ms=1000), 0)
+    self.assertEqual(d.trigger.reason, "NOT_ARMED")
+
+  def test_only_warnings_block(self):
+    normal, user_prompt, critical = 0, 1, 2
+    engage, disengage, refuse, warning_soft, warning_immediate, prompt, prompt_repeat, prompt_distracted = 1, 2, 3, 4, 5, 6, 7, 8
+    for sound in (0, engage, disengage, refuse):
+      self.assertFalse(is_warning(normal, sound), sound)  # informational: draw over it
+    for sound in (warning_soft, warning_immediate, prompt, prompt_repeat, prompt_distracted):
+      self.assertTrue(is_warning(normal, sound), sound)
+    self.assertTrue(is_warning(user_prompt, 0))
+    self.assertTrue(is_warning(critical, 0))
+
+  def test_fresh(self):
     self.assertTrue(fresh(FRESH_NS, 1))
     self.assertFalse(fresh(FRESH_NS + 1, 1))
     self.assertFalse(fresh(FRESH_NS, FRESH_NS + 1))
-    for name, value in (("canValid", False), ("standstill", False), ("vEgoRaw", 0.01), ("brakePressed", True)):
-      state = SimpleNamespace(canValid=True, standstill=True, vEgoRaw=0.0, brakePressed=False)
-      self.assertTrue(stopped_without_brake(state))
-      setattr(state, name, value)
-      self.assertFalse(stopped_without_brake(state))
+    self.assertFalse(fresh(FRESH_NS, 0))
 
   def test_audio_mix_and_buffer_edges(self):
     directory = Path(__file__).resolve().parents[2] / "assets/sounds/asurada"
+    if not directory.exists():
+      self.skipTest("assets not available")
     timeline = load_audio(directory)
 
     def samples(filename):

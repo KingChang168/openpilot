@@ -286,7 +286,9 @@ class AugmentedRoadView(CameraView):
       self._confidence_ball.render(self.rect)
 
     self._bookmark_icon.render(self.rect)
-    self._asurada_road_ready = (alert_to_render is None and abs(self.rect.x) < 0.5 and abs(self.rect.y) < 0.5
+    # Only "the road view is the screen" is checked here. Whether an alert may be
+    # covered is decided by asurada.is_warning(), so informational alerts are drawn over.
+    self._asurada_road_ready = (abs(self.rect.x) < 0.5 and abs(self.rect.y) < 0.5
                                 and self.rect.width == gui_app.width and self.rect.height == gui_app.height)
 
   def take_asurada_road_ready(self):
