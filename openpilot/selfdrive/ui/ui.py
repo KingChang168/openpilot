@@ -29,14 +29,15 @@ def main():
   pm = messaging.PubMaster(['uiDebug'])
   for should_render, frame_time, cpu_time in gui_app.render():
     extra_start = time.monotonic()
-    ui_state.update()
+    ui_state.update(defer_device=True)
 
     asurada_start = 0
     if not BIG_UI:
       road_ready = mici_layout.take_asurada_road_ready()
       asurada_start = asurada.update(time.monotonic_ns(), ui_state, should_render and road_ready)
 
-    device.set_asurada_active(bool(asurada_start))
+    # Apply the latest overlay state before the brightness and inactivity decisions.
+    device.update(asurada_active=bool(asurada_start))
 
     if should_render:
       # reaffine after power save offlines our core
