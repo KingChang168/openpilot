@@ -181,6 +181,7 @@ class AugmentedRoadView(CameraView):
     self._hud_renderer = HudRenderer()
     self._long_indicator = LongIndicator()
     self._alert_renderer = AlertRenderer()
+    self._asurada_road_ready = False
     self._driver_state_renderer = DriverStateRenderer()
     self._confidence_ball = ConfidenceBall()
     self._offroad_label = UnifiedLabel("start the car to\nuse sunnypilot", 54, FontWeight.DISPLAY,
@@ -211,6 +212,7 @@ class AugmentedRoadView(CameraView):
       super()._handle_mouse_release(mouse_pos)
 
   def _render(self, _):
+    self._asurada_road_ready = False
     # Draw text if not onroad
     if not ui_state.started:
       rl.draw_rectangle_rec(self.rect, rl.BLACK)
@@ -284,6 +286,12 @@ class AugmentedRoadView(CameraView):
       self._confidence_ball.render(self.rect)
 
     self._bookmark_icon.render(self.rect)
+    self._asurada_road_ready = (alert_to_render is None and abs(self.rect.x) < 0.5 and abs(self.rect.y) < 0.5
+                                and self.rect.width == gui_app.width and self.rect.height == gui_app.height)
+
+  def take_asurada_road_ready(self):
+    ready, self._asurada_road_ready = self._asurada_road_ready, False
+    return ready
 
   def close(self):
     self._navigation.close()

@@ -1,4 +1,5 @@
 import math
+from pathlib import Path
 import numpy as np
 import time
 import wave
@@ -11,6 +12,7 @@ from openpilot.common.realtime import Ratekeeper
 from openpilot.common.utils import retry
 from openpilot.common.swaglog import cloudlog
 
+from openpilot.selfdrive.ui.asurada import DURATION_NS, FRESH_NS, audio_slice, fresh, load_audio, stopped_without_brake
 from openpilot.system import micd
 from openpilot.common.hardware import HARDWARE
 
@@ -20,6 +22,7 @@ SAMPLE_RATE = 48000
 SAMPLE_BUFFER = 4096 # (approx 100ms)
 MAX_VOLUME = 1.0
 MIN_VOLUME = 0.1
+ASURADA_MIN_VOLUME = 0.85
 ALERT_RAMP_TIME = 4 # seconds to ramp to max volume for warningImmediate
 SELFDRIVE_STATE_TIMEOUT = 5 # 5 seconds
 FILTER_DT = 1. / (micd.SAMPLE_RATE / micd.FFT_SAMPLES)
@@ -75,6 +78,14 @@ class Soundd(QuietMode):
     super().__init__()
 
     self.load_sounds()
+    self._asurada_audio = None
+    self._asurada_lease = (0, 0)
+    self._asurada_blocked_start = 0
+    if HARDWARE.get_device_type() == "mici":
+      try:
+        self._asurada_audio = load_audio(Path(BASEDIR) / "openpilot/selfdrive/assets/sounds/asurada")
+      except (OSError, EOFError, ValueError, wave.Error) as exc:
+        cloudlog.warning(f"ASURADA audio unavailable: {exc}")
 
     self.current_alert = AudibleAlert.none
     self.current_volume = MIN_VOLUME
@@ -130,10 +141,43 @@ class Soundd(QuietMode):
 
     return ret * self.current_volume
 
-  def callback(self, data_out: np.ndarray, frames: int, time, status) -> None:
+  def callback(self, data_out: np.ndarray, frames: int, time_info, status) -> None:
     if status:
       cloudlog.warning(f"soundd stream over/underflow: {status}")
-    data_out[:frames, 0] = self.get_sound_data(frames)
+    start_ns, expires_ns = self._asurada_lease
+    now_ns = time.monotonic_ns()
+    if (start_ns and now_ns < expires_ns and self.current_alert == AudibleAlert.none
+        and self._asurada_audio is not None):
+      dac_ns = now_ns + round(max(0.0, time_info.outputBufferDacTime - time_info.currentTime) * 1e9)
+      offset = round((dac_ns - start_ns) * SAMPLE_RATE / 1e9)
+      available = max(0, min(frames, round((expires_ns - dac_ns) * SAMPLE_RATE / 1e9)))
+      data_out[:frames, 0] = 0
+      if available:
+        volume = max(ASURADA_MIN_VOLUME, self.current_volume)
+        data_out[:available, 0] = audio_slice(self._asurada_audio, offset, available) * volume
+    else:
+      data_out[:frames, 0] = self.get_sound_data(frames)
+
+  def update_asurada(self, sm, now_ns):
+    if self._asurada_audio is None:
+      return
+    ui_stamp = sm.logMonoTime["uiDebug"]
+    start = sm["uiDebug"].asuradaStartMonoTime
+    drive_state = sm["selfdriveState"]
+    services = ("carState", "selfdriveState", "selfdriveStateSP")
+    state_stamps = [sm.logMonoTime[service] for service in services]
+    states_fresh = all(sm.valid[service] for service in services)
+    allowed = (fresh(now_ns, ui_stamp) and states_fresh
+               and all(fresh(now_ns, stamp) for stamp in state_stamps)
+               and stopped_without_brake(sm["carState"]) and not drive_state.enabled and not sm["selfdriveStateSP"].mads.enabled
+               and drive_state.alertSize.raw == 0 and drive_state.alertSound.raw == 0
+               and self.current_alert == AudibleAlert.none)
+    if start and not allowed:
+      self._asurada_blocked_start = start
+    if start and allowed and start != self._asurada_blocked_start and now_ns < start + DURATION_NS:
+      self._asurada_lease = start, min(ui_stamp, *state_stamps) + FRESH_NS
+    else:
+      self._asurada_lease = (0, 0)
 
   def update_alert(self, new_alert):
     current_alert_played_once = self.current_alert == AudibleAlert.none or self.current_sound_frame >= len(self.loaded_sounds[self.current_alert])
@@ -180,7 +224,10 @@ class Soundd(QuietMode):
     import sounddevice as sd
     micd.patch_sounddevice(sd)
 
-    sm = messaging.SubMaster(['selfdriveState', 'selfdriveStateSP', 'soundPressure'])
+    services = ['selfdriveState', 'selfdriveStateSP', 'soundPressure']
+    if self._asurada_audio is not None:
+      services += ['uiDebug', 'carState']
+    sm = messaging.SubMaster(services)
 
     with self.get_stream(sd) as stream:
       rk = Ratekeeper(20)
@@ -198,6 +245,7 @@ class Soundd(QuietMode):
             self.current_volume = self.calculate_volume(float(self.spl_filter_weighted.x))
 
         self.get_audible_alert(sm)
+        self.update_asurada(sm, time.monotonic_ns())
 
         # Ramp up immediate warning sound over 4s
         if self.current_alert == AudibleAlert.warningImmediate:

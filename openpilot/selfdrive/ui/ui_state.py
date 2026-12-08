@@ -320,6 +320,7 @@ class Device(DeviceSP):
     self._interactive_timeout_callbacks: list[Callable] = []
     self._prev_timed_out = False
     self._awake: bool = True
+    self._asurada_active = False
 
     self._offroad_brightness: int = BACKLIGHT_OFFROAD
     self._last_brightness: int = 0
@@ -353,6 +354,9 @@ class Device(DeviceSP):
 
   def add_interactive_timeout_callback(self, callback: Callable):
     self._interactive_timeout_callbacks.append(callback)
+
+  def set_asurada_active(self, active: bool) -> None:
+    self._asurada_active = active
 
   def update(self):
     self._start_brightness_thread()  # start thread after manager forks ui
@@ -404,7 +408,9 @@ class Device(DeviceSP):
     if gui_app.sunnypilot_ui():
       brightness = DeviceSP.set_onroad_brightness(ui_state, self._awake, brightness)
 
-    if not self._awake:
+    if self._asurada_active and self._awake and ui_state.started and ui_state.ignition:
+      brightness = max(30, brightness)
+    elif not self._awake:
       brightness = 0
 
     if brightness != self._last_brightness:
