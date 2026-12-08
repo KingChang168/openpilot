@@ -164,6 +164,23 @@ class TestAsurada(unittest.TestCase):
     self.assertEqual(d.step(S, 10, ms=60), 0)
     self.assertEqual(d.trigger.reason, "PEDAL_RELEASED")
 
+  def test_easing_off_between_thresholds_keeps_running(self):
+    d = Drive()
+    d.shift(S)
+    start = d.step(S, 70, ms=HOLD_MS)
+    self.assertTrue(start)
+    # Below the 20 % start threshold but above the 15 % release threshold: keep going.
+    self.assertEqual(d.step(S, 17, ms=3000), start)
+    self.assertEqual(d.trigger.reason, "START")
+
+  def test_twenty_percent_press_starts(self):
+    d = Drive()
+    d.shift(S)
+    self.assertTrue(d.step(S, 20, ms=HOLD_MS))
+    d2 = Drive()
+    d2.shift(S)
+    self.assertEqual(d2.step(S, 19.6, ms=HOLD_MS), 0)
+
   def test_lift_in_lead_in_never_presents(self):
     d = Drive()
     d.shift(S)

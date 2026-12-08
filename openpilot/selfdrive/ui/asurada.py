@@ -4,7 +4,7 @@ A shift from D (or any other gear) into S/M arms one run. If the driver starts
 accelerating within ARM_WINDOW_NS of that shift (pedal at or above PEDAL_ON_PCT
 for PEDAL_HOLD_NS, no brake), the countdown starts. Staying in S/M, e.g. for a
 hill climb, never re-arms. A run ends on the brake, an openpilot alert, or the
-pedal staying below PEDAL_ON_PCT for PEDAL_RELEASE_NS. A downshift for engine
+pedal staying below PEDAL_OFF_PCT for PEDAL_RELEASE_NS. A downshift for engine
 braking has no pedal, so it only triggers if the driver accelerates within the
 window. ASURADA never controls the car.
 """
@@ -30,11 +30,13 @@ GEAR_M_PADDLE = 14
 BOOST_GEARS = (GEAR_S, GEAR_M_LEVER, GEAR_M_PADDLE)
 VALID_GEARS = (5, 6, 7, 8, 9, 10, 13, 14)
 
-# Pedal thresholds. 30 % is the driver's typical cruising depth; in S/M the car
-# starts to accelerate about 0.5 s after crossing it (median of 47 presses).
-PEDAL_ON_PCT = 30.0
+# Pedal thresholds with hysteresis. A press of PEDAL_ON_PCT held for PEDAL_HOLD_NS
+# starts a run; it only ends after the pedal stays below PEDAL_OFF_PCT for
+# PEDAL_RELEASE_NS, so easing off a little mid-run does not end it.
+PEDAL_ON_PCT = 20.0
+PEDAL_OFF_PCT = 15.0
 PEDAL_HOLD_NS = 500_000_000
-PEDAL_RELEASE_NS = 500_000_000
+PEDAL_RELEASE_NS = 1_000_000_000
 # The qualifying press must begin within this long after shifting into S/M.
 ARM_WINDOW_NS = 10_000_000_000
 
@@ -125,6 +127,7 @@ class BoostTrigger:
     pressed = pedal >= PEDAL_ON_PCT
 
     if self.start_ns:
+      held = pedal >= PEDAL_OFF_PCT
       # The paddle mode may drop back to D mid-run; only the driver's inputs end it.
       if brake:
         return self._stop("BRAKE")
@@ -132,10 +135,10 @@ class BoostTrigger:
         return self._stop("ALERT")
       if not road_ready:
         return self._stop("ROAD_NOT_READY")
-      if not pressed and now_ns < self.start_ns:
+      if not held and now_ns < self.start_ns:
         # Lifted during the lead-in: never show a run that did not happen.
         return self._stop("PEDAL_RELEASED")
-      if pressed:
+      if held:
         self.release_ns = 0
       else:
         self.release_ns = self.release_ns or now_ns
