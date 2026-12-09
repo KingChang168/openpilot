@@ -255,21 +255,32 @@ class TestAudio(unittest.TestCase):
     self.assertLessEqual(float(np.abs(y).max()), 1.0)
     self.assertTrue(np.all(np.diff(y) >= 0))
 
-  def test_charge_pips_rise(self):
+  def test_charge_bleeps_follow_the_bar(self):
     timeline = synth_effects()
     self.assertEqual(len(timeline), AUDIO_NS * SAMPLE_RATE // 1_000_000_000)
+    step = CHARGE_NS / 1e9 / CHARGE_STEPS
 
     def pitch(seconds):
+      # The bleeps sit below the whine (3.4 kHz and up).
       piece = timeline[int(seconds * SAMPLE_RATE):int((seconds + 0.03) * SAMPLE_RATE)]
       spectrum = np.abs(np.fft.rfft(piece * np.hanning(len(piece)), 8 * len(piece)))
       freqs = np.fft.rfftfreq(8 * len(piece), 1 / SAMPLE_RATE)
-      return freqs[np.argmax(spectrum * (freqs > 250))]
+      return freqs[np.argmax(spectrum * ((freqs > 500) & (freqs < 3200)))]
 
-    # One pip per bar segment, as each lights.
-    step = CHARGE_NS / 1e9 / CHARGE_STEPS
+    def level(start, end):
+      # Bleep band only, so the whine underneath does not count.
+      piece = timeline[int(start * SAMPLE_RATE):int(end * SAMPLE_RATE)]
+      spectrum = np.fft.rfft(piece * np.hanning(len(piece)))
+      freqs = np.fft.rfftfreq(len(piece), 1 / SAMPLE_RATE)
+      return float(np.sum(np.abs(spectrum[(freqs > 500) & (freqs < 3200)]) ** 2))
+
     pitches = [pitch(segment * step + 0.003) for segment in range(CHARGE_STEPS)]
-    self.assertTrue(all(b > a for a, b in zip(pitches, pitches[1:], strict=False)), pitches)
-    self.assertAlmostEqual(pitches[-1] / pitches[0], 4.0, delta=0.4)
+    # One bleep per segment, as each lights: loud at its start, faded by the next.
+    for segment in range(CHARGE_STEPS):
+      at = segment * step
+      self.assertGreater(level(at, at + 0.01), 4 * level(at + 0.05, at + 0.06), segment)
+    # Pitches jump around, but the register climbs.
+    self.assertGreater(np.mean(pitches[8:]), 1.5 * np.mean(pitches[:8]), pitches)
 
   def test_mix_levels_and_buffer_edges(self):
     directory = Path(__file__).resolve().parents[2] / "assets/sounds/asurada"

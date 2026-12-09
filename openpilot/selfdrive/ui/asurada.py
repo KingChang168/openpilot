@@ -239,19 +239,42 @@ def soft_limit(x, knee=LIMIT_KNEE):
   return out
 
 
-def _blip(freq, seconds, *, decay, sweep_to=None):
-  """A soft square (odd harmonics 1, 3, 5) with a 2 ms attack and exponential decay.
+def _envelope(n, *, attack, decay):
+  t = np.arange(n, dtype=np.float64) / SAMPLE_RATE
+  env = np.minimum(1.0, t / attack) * np.exp(-t / decay)
+  fade = min(n, int(0.004 * SAMPLE_RATE))
+  env[n - fade:] *= np.linspace(1, 0, fade)  # no click at the end
+  return env
 
-  Odd harmonics give the electronic edge; stopping at the 5th keeps it clean on the
-  small speaker. sweep_to glides the pitch exponentially.
+
+def _bleep(freq, seconds, *, decay, bend=1.04, sweep_to=None, harmonics=(1.0, 0.6, 0.25)):
+  """A computer bleep: strong 2nd harmonic, a slight upward bend over its length.
+
+  sweep_to replaces the bend with an exponential glide (whine, power-down).
   """
-  t = np.arange(int(seconds * SAMPLE_RATE), dtype=np.float64) / SAMPLE_RATE
-  f = freq if sweep_to is None else freq * (sweep_to / freq) ** (t / seconds)
-  phase = 2 * np.pi * np.cumsum(np.broadcast_to(f, t.shape)) / SAMPLE_RATE
-  wave_ = np.sin(phase) + np.sin(3 * phase) / 3 + np.sin(5 * phase) / 5
-  envelope = np.minimum(1.0, t / 0.002) * np.exp(-t / decay)
-  envelope[-int(0.003 * SAMPLE_RATE):] *= np.linspace(1, 0, int(0.003 * SAMPLE_RATE))  # no click at the end
-  return (wave_ * envelope / 1.4).astype(np.float32)
+  n = int(seconds * SAMPLE_RATE)
+  t = np.arange(n, dtype=np.float64) / SAMPLE_RATE
+  end = sweep_to if sweep_to is not None else freq * bend
+  f = freq * (end / freq) ** (t / seconds)
+  phase = 2 * np.pi * np.cumsum(f) / SAMPLE_RATE
+  wave_ = sum(gain * np.sin((k + 1) * phase) for k, gain in enumerate(harmonics))
+  return (wave_ * _envelope(n, attack=0.002, decay=decay) / sum(harmonics)).astype(np.float32)
+
+
+def _noise(seconds, lo, hi, *, attack, decay, seed):
+  """Band-limited noise burst: the hiss of the boost firing."""
+  n = int(seconds * SAMPLE_RATE)
+  spectrum = np.fft.rfft(np.random.default_rng(seed).standard_normal(n))
+  freqs = np.fft.rfftfreq(n, 1 / SAMPLE_RATE)
+  spectrum[(freqs < lo) | (freqs > hi)] = 0
+  hiss = np.fft.irfft(spectrum, n)
+  hiss /= np.abs(hiss).max()
+  return (hiss * _envelope(n, attack=attack, decay=decay)).astype(np.float32)
+
+
+def _thump(seconds):
+  """A short low hit, pitched to what the small speaker can still play."""
+  return _bleep(180, seconds, decay=0.07, sweep_to=90)
 
 
 def _add(timeline, seconds, clip, gain):
@@ -263,21 +286,33 @@ def _add(timeline, seconds, clip, gain):
 def synth_effects():
   """The electronic effects, generated rather than shipped as files, cued to the animation.
 
-  Charge-up: one pip per bar segment as it lights, two octaves up, over a rising hum,
-  then a two-tone hit as the bar is full and 10 shows. Countdown: a tick each time the
-  digit drops (3-2-1 higher), and a falling power-down while 0 holds on screen.
+  In the style of a race-car AI computer (2026-12-09 reference): chattering bleeps
+  that bend up, a high turbine whine that rises, and a thump-then-hiss as the boost
+  fires. All synthesized here; no recorded effects.
+
+  Charge-up: one bleep per bar segment as it lights, pitches jumping around a register
+  that climbs, over a rising whine; the boost fires as the bar is full and 10 shows.
+  Countdown: a double bleep each time the digit drops (3-2-1 higher). While 0 holds,
+  the whine falls away under a last puff of hiss.
   """
   timeline = np.zeros(AUDIO_NS * SAMPLE_RATE // 1_000_000_000, dtype=np.float32)
   charge = CHARGE_NS / 1e9
-  _add(timeline, 0.0, _blip(140, charge, decay=10.0, sweep_to=560) * np.linspace(0.3, 1.0, int(charge * SAMPLE_RATE)), 0.10)
+  rng = np.random.default_rng(20261209)
+  _add(timeline, 0.0, _bleep(3400, charge, decay=10.0, sweep_to=5200, harmonics=(1.0,)) * np.linspace(0.2, 1.0, int(charge * SAMPLE_RATE)), 0.10)
   for segment in range(CHARGE_STEPS):
-    _add(timeline, segment * charge / CHARGE_STEPS, _blip(330 * 4 ** (segment / (CHARGE_STEPS - 1)), 0.05, decay=0.025), 0.30)
-  _add(timeline, charge, _blip(1320, 0.16, decay=0.06), 0.30)
-  _add(timeline, charge, _blip(1980, 0.16, decay=0.05), 0.20)
+    register = 600 * 3 ** (segment / (CHARGE_STEPS - 1))  # 600 -> 1800 Hz
+    _add(timeline, segment * charge / CHARGE_STEPS, _bleep(register * rng.uniform(1.0, 1.7), 0.055, decay=0.04), 0.30)
+  # The boost fires: a low thump, then the hiss swells in just after it.
+  _add(timeline, charge, _thump(0.25), 0.45)
+  _add(timeline, charge + 0.03, _noise(0.5, 1500, 9000, attack=0.04, decay=0.16, seed=1), 0.30)
   for second in range(1, 10):
     high = second >= 7  # the digit shows 3, 2, 1
-    _add(timeline, charge + second, _blip(1500 if high else 1000, 0.05, decay=0.015), 0.26 if high else 0.20)
-  _add(timeline, charge + 10, _blip(880, HOLD_NS / 1e9, decay=0.15, sweep_to=220), 0.30)
+    base = 1900 if high else 1300
+    _add(timeline, charge + second, _bleep(base, 0.045, decay=0.03), 0.24)
+    _add(timeline, charge + second + 0.06, _bleep(base * 1.5, 0.045, decay=0.03), 0.24)
+  hold = HOLD_NS / 1e9
+  _add(timeline, charge + 10, _bleep(5200, hold, decay=0.2, sweep_to=1200, harmonics=(1.0,)), 0.12)
+  _add(timeline, charge + 10, _noise(hold, 1500, 9000, attack=0.01, decay=0.08, seed=2), 0.18)
   return timeline
 
 
