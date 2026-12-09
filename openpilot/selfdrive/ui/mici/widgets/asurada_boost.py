@@ -39,12 +39,9 @@ INACTIVE_RED = "#240305"
 SEGMENT_BORDER = "#6B0A0D"
 DIGIT_COLOR = "#FFFFFF"
 
-# Digit flicker, like an old fluorescent display: small random dips at FLICKER_HZ, and a
-# short dim each time the countdown digit changes.
-FLICKER_HZ = 24
-FLICKER_DEPTH = 0.2
-CHANGE_DIM_S = 0.06
-CHANGE_DIM_LEVEL = 0.45
+# When the display updates (a segment and the digit change), the digits and the lit bar
+# flicker like a fluorescent tube striking, then hold steady: (until seconds, brightness).
+FLICKER = ((0.04, 0.25), (0.08, 1.0), (0.12, 0.4), (0.16, 1.0), (0.20, 0.7))
 
 BOOST_FONT_SIZE = 47
 
@@ -209,27 +206,30 @@ def _state(remaining):
   return math.ceil(remaining * SEGMENT_COUNT / BOOST_DURATION), math.ceil(remaining)
 
 
-def _digit_level(elapsed, since_change=None):
-  """Brightness of the digits, 0..1. Deterministic in elapsed, so frames can be replayed."""
-  n = int(max(0.0, elapsed) * FLICKER_HZ)
-  noise = ((n * 2654435761) % 4096) / 4095
-  level = 1.0 - FLICKER_DEPTH * noise * noise
-  if since_change is not None and since_change < CHANGE_DIM_S:
-    level *= CHANGE_DIM_LEVEL
-  return level
+def _flicker(since_change):
+  """Brightness 0..1 at seconds since the display last updated; 1 once it has settled."""
+  for until, level in FLICKER:
+    if since_change < until:
+      return level
+  return 1.0
 
 
 def _run_state(elapsed):
-  """(segments lit from the far end, digit, BOOST lit, digit brightness) at seconds into a run."""
+  """(segments lit from the far end, digit, BOOST lit, brightness) at seconds into a run.
+
+  The brightness flickers after each update and applies to the digits and the lit bar.
+  """
   if elapsed < CHARGE_DURATION:
-    progress = max(0.0, elapsed) / CHARGE_DURATION
+    elapsed = max(0.0, elapsed)
+    progress = elapsed / CHARGE_DURATION
     lit, number = _charge_state(progress)
-    # Digits step every 0.07 s while charging: flicker only, no dim on each step.
-    return lit, number, int(progress * 10) % 2 == 0, _digit_level(elapsed)
+    # A segment lights and the digit steps every CHARGE_DURATION / SEGMENT_COUNT.
+    return lit, number, int(progress * 10) % 2 == 0, _flicker(elapsed % (CHARGE_DURATION / SEGMENT_COUNT))
   countdown = elapsed - CHARGE_DURATION
   lit, number = _state(BOOST_DURATION - countdown)
+  # A segment goes out and the digit drops on each whole second of the countdown.
   since_change = countdown % 1.0 if countdown < BOOST_DURATION else countdown - BOOST_DURATION
-  return lit, number, True, _digit_level(elapsed, since_change)
+  return lit, number, True, _flicker(since_change)
 
 
 def _charge_state(progress):
@@ -353,6 +353,10 @@ def _color(hex_color):
   return rl.Color(*bytes.fromhex(hex_color[1:]), 255)
 
 
+def _blend(low, high, level):
+  return rl.Color(*(round(a + (b - a) * level) for a, b in ((low.r, high.r), (low.g, high.g), (low.b, high.b))), 255)
+
+
 def _draw_triangles(vertices, color):
   # Use the raylib batch directly. The caller owns the frame.
   rl.rl_check_render_batch_limit(len(vertices))
@@ -409,7 +413,7 @@ class AsuradaBoost:
     """Draw a run from seconds since its start: CHARGE_DURATION of charge-up, then the countdown.
 
     Charge-up fills the bar from its far end back, so the countdown drains it the same way it
-    filled; the digits count 0 -> 9 and BOOST flashes. The digits flicker throughout.
+    filled; the digits count 0 -> 9 and BOOST flashes. Each update flickers, then holds.
     """
     lit, number, boost_on, level = _run_state(elapsed)
     self._draw(lit, number, self._active if boost_on else self._inactive, level)
@@ -421,14 +425,14 @@ class AsuradaBoost:
     """Draw a deterministic countdown state for the standalone mock and screenshots."""
     self.draw_run(CHARGE_DURATION + BOOST_DURATION - remaining)
 
-  def _draw(self, lit, number, boost_color, digit_level):
+  def _draw(self, lit, number, boost_color, level):
     rl.draw_rectangle(0, 0, WIDTH, HEIGHT, self._background)
+    bar_color = _blend(self._inactive, self._active, level)
     for i, (fill, stroke) in enumerate(self._bar):
-      _draw_triangles(fill, self._active if i >= SEGMENT_COUNT - lit else self._inactive)
+      _draw_triangles(fill, bar_color if i >= SEGMENT_COUNT - lit else self._inactive)
       _draw_triangles(stroke, self._border)
     _draw_triangles(self._brackets, self._white)
-    value = round(255 * digit_level)
-    digit_color = rl.Color(value, value, value, 255)
+    digit_color = _blend(self._background, self._white, level)
     for position, digit in enumerate(divmod(number, 10)):
       for segment, vertices in enumerate(self._digits[position]):
         color = digit_color if segment in DIGIT_MAP[digit] else self._background

@@ -365,17 +365,19 @@ class TestWidget(unittest.TestCase):
     self.assertEqual(ab._run_state(ab.CHARGE_DURATION - 1e-6)[0], 10)
     self.assertEqual(ab._run_state(0.0)[0], 0)
 
-  def test_digit_flicker(self):
+  def test_flicker_only_on_update(self):
     ab = self.ab
-    levels = [ab._run_state(ab.CHARGE_DURATION + 0.1 + t / 100)[3] for t in range(80)]
-    self.assertGreaterEqual(min(levels), 1 - ab.FLICKER_DEPTH)
-    self.assertLessEqual(max(levels), 1.0)
-    self.assertGreater(max(levels) - min(levels), 0.05)  # it does flicker
-    # Dim right after the digit changes, back after CHANGE_DIM_S.
-    change = ab.CHARGE_DURATION + 3
-    self.assertLess(ab._run_state(change + 0.01)[3], ab.CHANGE_DIM_LEVEL + 1e-9)
-    self.assertGreaterEqual(ab._run_state(change + ab.CHANGE_DIM_S + 0.01)[3], 1 - ab.FLICKER_DEPTH)
-    self.assertEqual(ab._run_state(5.0)[3], ab._run_state(5.0)[3])  # replayable
+    change = ab.CHARGE_DURATION + 3  # 7 -> 6 and a segment goes out
+    self.assertEqual(ab._run_state(change + 0.01)[3], ab.FLICKER[0][1])
+    levels = [ab._run_state(change + t / 1000)[3] for t in range(0, 200, 5)]
+    self.assertGreater(sum(1 for a, b in zip(levels, levels[1:], strict=False) if a != b), 3)  # it flickers
+    # Settled until the next update.
+    for t in (0.25, 0.5, 0.9):
+      self.assertEqual(ab._run_state(change + t)[3], 1.0)
+    # The charge-up updates every CHARGE_DURATION / SEGMENT_COUNT and flickers on each.
+    step = ab.CHARGE_DURATION / ab.SEGMENT_COUNT
+    self.assertEqual(ab._run_state(2 * step + 0.01)[3], ab.FLICKER[0][1])
+    self.assertEqual(ab._run_state(2 * step + 0.05)[3], 1.0)
 
 
 if __name__ == "__main__":
