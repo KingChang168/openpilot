@@ -6,8 +6,8 @@ import wave
 import numpy as np
 
 from openpilot.selfdrive.ui.asurada import (
-  ARM_WINDOW_NS, AUDIO_NS, CHARGE_NS, CHARGE_STEPS, DURATION_NS, FRESH_NS, FUTURE_NS, HOLD_NS, INVALID_GRACE_NS, LIMIT_KNEE,
-  PEDAL_RELEASE_NS, SAMPLE_RATE, SHIFT_HOLD_NS, START_LEAD_NS, STOMP_HOLD_NS, VOICE_FADE_S, VOICE_GAIN, VOICE_KEEP,
+  ARM_WINDOW_NS, AUDIO_NS, CHARGE_BLEEPS, CHARGE_NS, CHARGE_STEPS, DURATION_NS, FRESH_NS, FUTURE_NS, HOLD_NS, INVALID_GRACE_NS, LIMIT_KNEE,
+  PEDAL_RELEASE_NS, SAMPLE_RATE, SHIFT_HOLD_NS, START_LEAD_NS, STOMP_HOLD_NS, VOICE_CUES, VOICE_FADE_S, VOICE_GAIN, VOICE_KEEP,
   BoostTrigger, accel_pedal, audio_slice, fresh, gateway_gear, is_warning, load_audio, soft_limit, synth_effects,
 )
 
@@ -258,11 +258,12 @@ class TestAudio(unittest.TestCase):
   def test_charge_bleeps_follow_the_bar(self):
     timeline = synth_effects()
     self.assertEqual(len(timeline), AUDIO_NS * SAMPLE_RATE // 1_000_000_000)
-    step = CHARGE_NS / 1e9 / CHARGE_STEPS
+    step = CHARGE_NS / 1e9 / CHARGE_BLEEPS
+    self.assertEqual(CHARGE_BLEEPS % CHARGE_STEPS, 0)  # every segment lights on a bleep
 
     def pitch(seconds):
       # The bleeps sit below the whine (3.4 kHz and up).
-      piece = timeline[int(seconds * SAMPLE_RATE):int((seconds + 0.03) * SAMPLE_RATE)]
+      piece = timeline[int(seconds * SAMPLE_RATE):int((seconds + 0.025) * SAMPLE_RATE)]
       spectrum = np.abs(np.fft.rfft(piece * np.hanning(len(piece)), 8 * len(piece)))
       freqs = np.fft.rfftfreq(8 * len(piece), 1 / SAMPLE_RATE)
       return freqs[np.argmax(spectrum * ((freqs > 500) & (freqs < 3200)))]
@@ -274,13 +275,14 @@ class TestAudio(unittest.TestCase):
       freqs = np.fft.rfftfreq(len(piece), 1 / SAMPLE_RATE)
       return float(np.sum(np.abs(spectrum[(freqs > 500) & (freqs < 3200)]) ** 2))
 
-    pitches = [pitch(segment * step + 0.003) for segment in range(CHARGE_STEPS)]
-    # One bleep per segment, as each lights: loud at its start, faded by the next.
-    for segment in range(CHARGE_STEPS):
-      at = segment * step
-      self.assertGreater(level(at, at + 0.01), 4 * level(at + 0.05, at + 0.06), segment)
+    pitches = [pitch(bleep * step + 0.002) for bleep in range(CHARGE_BLEEPS)]
+    # Each bleep is loud at its start and faded before the next one (until the voice comes in).
+    for bleep in range(int((VOICE_CUES[0][0] - 0.03) / step)):
+      at = bleep * step
+      self.assertGreater(level(at, at + 0.01), 3 * level(at + 0.02, at + 0.03), bleep)
     # Pitches jump around, but the register climbs.
-    self.assertGreater(np.mean(pitches[8:]), 1.5 * np.mean(pitches[:8]), pitches)
+    half = CHARGE_BLEEPS // 2
+    self.assertGreater(np.mean(pitches[half:]), 1.5 * np.mean(pitches[:half]), pitches)
 
   def test_mix_levels_and_buffer_edges(self):
     directory = Path(__file__).resolve().parents[2] / "assets/sounds/asurada"

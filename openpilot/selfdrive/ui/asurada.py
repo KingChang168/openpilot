@@ -59,6 +59,8 @@ HOLD_NS = 300_000_000
 AUDIO_NS = DURATION_NS + HOLD_NS
 # The bar has 16 segments; the charge-up lights one at a time.
 CHARGE_STEPS = 16
+# Two bleeps per segment: the charge-up chatter runs at 32 per second.
+CHARGE_BLEEPS = 2 * CHARGE_STEPS
 # Commit this much before the presentation time so soundd can line up audio.
 START_LEAD_NS = 200_000_000
 FRESH_NS = 200_000_000
@@ -73,9 +75,9 @@ SAMPLE_RATE = 48_000
 # The speech clips peak around 0.47; this brings them to about 0.9 (loud enough in the car,
 # fine on its own). Everything ends in soft_limit(), never a hard clip.
 VOICE_GAIN = 1.9
-# Seconds into the run, i.e. after the charge-up.
+# Seconds into the run; the countdown starts after the charge-up.
 VOICE_CUES = (
-  (1, "boost-start.wav"),
+  (0.8, "boost-start.wav"),  # 80 % into the charge-up
   (6, "five-second-callout.wav"),
   (8, "count-3.wav"),
   (9, "count-2.wav"),
@@ -288,7 +290,7 @@ def synth_effects():
   In the style of a race-car AI computer (2026-12-09 reference): chattering bleeps
   that bend up, a high turbine whine that rises, and a hiss as the boost fires. All synthesized here; no recorded effects.
 
-  Charge-up: one bleep per bar segment as it lights, pitches jumping around a register
+  Charge-up: two bleeps per bar segment, one as it lights, pitches jumping around a register
   that climbs, over a rising whine; the boost hiss fires as the bar is full and 10 shows.
   Countdown: a double bleep each time the digit drops (3-2-1 higher). Nothing at the end
   (2026-12-09: no thump at full, no power-down).
@@ -297,9 +299,9 @@ def synth_effects():
   charge = CHARGE_NS / 1e9
   rng = np.random.default_rng(20261209)
   _add(timeline, 0.0, _bleep(3400, charge, decay=10.0, sweep_to=5200, harmonics=(1.0,)) * np.linspace(0.2, 1.0, int(charge * SAMPLE_RATE)), 0.10)
-  for segment in range(CHARGE_STEPS):
-    register = 600 * 3 ** (segment / (CHARGE_STEPS - 1))  # 600 -> 1800 Hz
-    _add(timeline, segment * charge / CHARGE_STEPS, _bleep(register * rng.uniform(1.0, 1.7), 0.055, decay=0.04), 0.30)
+  for bleep in range(CHARGE_BLEEPS):
+    register = 600 * 3 ** (bleep / (CHARGE_BLEEPS - 1))  # 600 -> 1800 Hz
+    _add(timeline, bleep * charge / CHARGE_BLEEPS, _bleep(register * rng.uniform(1.0, 1.7), 0.03, decay=0.018), 0.30)
   # The boost fires: the hiss swells in as the bar is full.
   _add(timeline, charge, _noise(0.5, 1500, 9000, attack=0.04, decay=0.16, seed=1), 0.30)
   for second in range(1, 10):
