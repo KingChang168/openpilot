@@ -12,7 +12,7 @@ from openpilot.common.realtime import Ratekeeper
 from openpilot.common.utils import retry
 from openpilot.common.swaglog import cloudlog
 
-from openpilot.selfdrive.ui.asurada import DURATION_NS, FRESH_NS, WARNING_SOUNDS, audio_slice, fresh, is_warning, load_audio
+from openpilot.selfdrive.ui.asurada import DURATION_NS, WARNING_SOUNDS, audio_slice, fresh, is_warning, load_audio, soft_limit
 from openpilot.system import micd
 from openpilot.common.hardware import HARDWARE
 
@@ -22,7 +22,12 @@ SAMPLE_RATE = 48000
 SAMPLE_BUFFER = 4096 # (approx 100ms)
 MAX_VOLUME = 1.0
 MIN_VOLUME = 0.1
-ASURADA_VOLUME = 1.0  # the timeline is already normalized; do not follow cabin noise down
+ASURADA_VOLUME = 1.0  # the timeline is already leveled; do not follow cabin noise down
+# Informational chimes under ASURADA. Both at full level summed past 1.0 and the hard clip
+# crackled in the car (2026-12-09); the run already carries its own sound.
+OP_DUCK = 0.35
+# How long one passing check lets new audio blocks start (two soundd loop periods).
+ASURADA_LEASE_NS = 100_000_000
 ALERT_RAMP_TIME = 4 # seconds to ramp to max volume for warningImmediate
 SELFDRIVE_STATE_TIMEOUT = 5 # 5 seconds
 FILTER_DT = 1. / (micd.SAMPLE_RATE / micd.FFT_SAMPLES)
@@ -152,10 +157,12 @@ class Soundd(QuietMode):
         and self._asurada_audio is not None):
       dac_ns = now_ns + round(max(0.0, time_info.outputBufferDacTime - time_info.currentTime) * 1e9)
       offset = round((dac_ns - start_ns) * SAMPLE_RATE / 1e9)
-      available = max(0, min(frames, round((expires_ns - dac_ns) * SAMPLE_RATE / 1e9)))
-      if available:
-        sound[:available] += audio_slice(self._asurada_audio, offset, available) * ASURADA_VOLUME
-      sound = np.clip(sound, -1.0, 1.0)
+      # Whole blocks only. Cutting each 85 ms block at the lease end left a gap in most
+      # blocks once output latency and data age were counted, which crackled in the car.
+      # The lease still decides per block, and the timeline pads silence after the run.
+      sound *= OP_DUCK
+      sound += audio_slice(self._asurada_audio, offset, frames) * ASURADA_VOLUME
+      sound = soft_limit(sound)
     data_out[:frames, 0] = sound
 
   def update_asurada(self, sm, now_ns):
@@ -178,7 +185,8 @@ class Soundd(QuietMode):
     if start and not allowed:
       self._asurada_blocked_start = start
     if start and allowed and start != self._asurada_blocked_start and now_ns < start + DURATION_NS:
-      self._asurada_lease = start, min(ui_stamp, *state_stamps) + FRESH_NS
+      # Checked at 20 Hz; a block may start up to one lease later.
+      self._asurada_lease = start, now_ns + ASURADA_LEASE_NS
     else:
       self._asurada_lease = (0, 0)
 

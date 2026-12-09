@@ -11,6 +11,7 @@ WIDTH = 536
 HEIGHT = 240
 
 BOOST_DURATION = 10.0
+CHARGE_DURATION = 1.0
 SEGMENT_COUNT = 16
 
 BAR_THICKNESS = 90
@@ -187,6 +188,12 @@ def _state(remaining):
   return math.ceil(remaining * SEGMENT_COUNT / BOOST_DURATION), math.ceil(remaining)
 
 
+def _charge_state(progress):
+  progress = min(1.0, max(0.0, progress))
+  # Ten digit steps in the charge time; 10 itself is the first countdown frame.
+  return math.ceil(progress * SEGMENT_COUNT), min(9, int(progress * 10))
+
+
 def _path_contours(path):
   tokens = iter(re.findall(r"[MLHVZ]|-?\d+(?:\.\d+)?", path))
   contours = []
@@ -351,19 +358,34 @@ class AsuradaBoost:
       self.cancel()
     if self._started_at is None:
       return False
-    self.draw_frame(BOOST_DURATION - (time.monotonic() - self._started_at))
+    self.draw_run(time.monotonic() - self._started_at)
     return True
 
+  def draw_run(self, elapsed):
+    """Draw a run CHARGE_DURATION of charge-up then the countdown, from seconds since its start."""
+    if elapsed < CHARGE_DURATION:
+      self.draw_charge(max(0.0, elapsed) / CHARGE_DURATION)
+    else:
+      self.draw_frame(BOOST_DURATION - (elapsed - CHARGE_DURATION))
+
+  def draw_charge(self, progress):
+    """Charge-up: the bar fills from its start, the digits count 0 -> 9, BOOST flashes."""
+    lit, number = _charge_state(progress)
+    self._draw(lambda i: i < lit, number, self._active if int(progress * 10) % 2 == 0 else self._inactive)
+
   def draw_frame(self, remaining):
-    """Draw a deterministic state for the standalone mock and screenshots."""
+    """Draw a deterministic countdown state for the standalone mock and screenshots."""
     active_count, number = _state(remaining)
+    self._draw(lambda i: i >= SEGMENT_COUNT - active_count, number, self._active)
+
+  def _draw(self, is_lit, number, boost_color):
     rl.draw_rectangle(0, 0, WIDTH, HEIGHT, self._background)
     for i, (fill, stroke) in enumerate(self._bar):
-      _draw_triangles(fill, self._active if i >= SEGMENT_COUNT - active_count else self._inactive)
+      _draw_triangles(fill, self._active if is_lit(i) else self._inactive)
       _draw_triangles(stroke, self._border)
     _draw_triangles(self._brackets, self._white)
     for position, digit in enumerate(divmod(number, 10)):
       for segment, vertices in enumerate(self._digits[position]):
         color = self._white if segment in DIGIT_MAP[digit] else self._background
         _draw_triangles(vertices, color)
-    _draw_triangles(self._boost, self._active)
+    _draw_triangles(self._boost, boost_color)

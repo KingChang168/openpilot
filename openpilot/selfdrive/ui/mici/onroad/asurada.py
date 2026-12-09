@@ -1,14 +1,14 @@
-"""C4-only ASURADA fullscreen renderer for an accelerating Caddy in S/M."""
+"""C4-only ASURADA fullscreen renderer for a hard-accelerating Caddy."""
 
 from opendbc.car.volkswagen.values import VolkswagenFlags
 
 from openpilot.cereal import messaging
 from openpilot.common.swaglog import cloudlog
-from openpilot.selfdrive.ui.asurada import CADDY, DURATION_NS, PARAM, BoostTrigger, accel_pedal, fresh, gateway_gear, is_warning
+from openpilot.selfdrive.ui.asurada import CADDY, PARAM, BoostTrigger, accel_pedal, fresh, gateway_gear, is_warning
 from openpilot.selfdrive.ui.mici.widgets.asurada_boost import AsuradaBoost
 
 # Reasons on the normal idle path; only transitions into other reasons are logged.
-QUIET_REASONS = ("NOT_S_M", "NOT_ARMED", "HOLDING", "INIT")
+QUIET_REASONS = ("NOT_S_M", "NOT_ARMED", "NOT_FORWARD", "HOLDING", "INIT")
 MAX_CAN_PER_FRAME = 64
 
 
@@ -50,7 +50,7 @@ class AsuradaOnroad:
     if key == self._logged or (not start_ns and reason in QUIET_REASONS and self._logged[1] in QUIET_REASONS):
       return
     self._logged = key
-    cloudlog.event("asurada", reason=reason, start_ns=start_ns, gear=gear, pedal=pedal, brake=brake, alert=alert,
+    cloudlog.event("asurada", reason=reason, source=self._trigger.source, start_ns=start_ns, gear=gear, pedal=pedal, brake=brake, alert=alert,
                    elapsed_s=round((now_ns - start_ns) / 1e9, 2) if start_ns else None)
 
   def update(self, now_ns, ui_state, road_visible):
@@ -82,5 +82,5 @@ class AsuradaOnroad:
     if start_ns and now_ns >= start_ns:
       if self._renderer is None:
         self._renderer = AsuradaBoost()
-      self._renderer.draw_frame((DURATION_NS - (now_ns - start_ns)) / 1e9)
+      self._renderer.draw_run((now_ns - start_ns) / 1e9)
     return start_ns
