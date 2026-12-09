@@ -369,9 +369,10 @@ class AsuradaBoost:
       self.draw_frame(BOOST_DURATION - (elapsed - CHARGE_DURATION))
 
   def draw_charge(self, progress):
-    """Charge-up: the bar fills from its start, the digits count 0 -> 9, BOOST flashes."""
+    """Charge-up: the bar fills from its far end back, so the countdown drains it the same way
+    it filled; the digits count 0 -> 9, BOOST flashes."""
     lit, number = _charge_state(progress)
-    self._draw(lambda i: i < lit, number, self._active if int(progress * 10) % 2 == 0 else self._inactive)
+    self._draw(lambda i: i >= SEGMENT_COUNT - lit, number, self._active if int(progress * 10) % 2 == 0 else self._inactive)
 
   def draw_frame(self, remaining):
     """Draw a deterministic countdown state for the standalone mock and screenshots."""
