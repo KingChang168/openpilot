@@ -6,7 +6,7 @@ import wave
 import numpy as np
 
 from openpilot.selfdrive.ui.asurada import (
-  ARM_WINDOW_NS, CHARGE_NS, DURATION_NS, FRESH_NS, FUTURE_NS, HOLD_NS, INVALID_GRACE_NS, LIMIT_KNEE,
+  ARM_WINDOW_NS, AUDIO_NS, CHARGE_NS, CHARGE_STEPS, DURATION_NS, FRESH_NS, FUTURE_NS, HOLD_NS, INVALID_GRACE_NS, LIMIT_KNEE,
   PEDAL_RELEASE_NS, SAMPLE_RATE, SHIFT_HOLD_NS, START_LEAD_NS, STOMP_HOLD_NS, VOICE_GAIN,
   BoostTrigger, accel_pedal, audio_slice, fresh, gateway_gear, is_warning, load_audio, soft_limit, synth_effects,
 )
@@ -257,15 +257,17 @@ class TestAudio(unittest.TestCase):
 
   def test_charge_pips_rise(self):
     timeline = synth_effects()
-    self.assertEqual(len(timeline), DURATION_NS * SAMPLE_RATE // 1_000_000_000)
+    self.assertEqual(len(timeline), AUDIO_NS * SAMPLE_RATE // 1_000_000_000)
 
     def pitch(seconds):
-      piece = timeline[int(seconds * SAMPLE_RATE):int((seconds + 0.04) * SAMPLE_RATE)]
+      piece = timeline[int(seconds * SAMPLE_RATE):int((seconds + 0.03) * SAMPLE_RATE)]
       spectrum = np.abs(np.fft.rfft(piece * np.hanning(len(piece)), 8 * len(piece)))
       freqs = np.fft.rfftfreq(8 * len(piece), 1 / SAMPLE_RATE)
       return freqs[np.argmax(spectrum * (freqs > 250))]
 
-    pitches = [pitch(step * 0.1 + 0.005) for step in range(10)]
+    # One pip per bar segment, as each lights.
+    step = CHARGE_NS / 1e9 / CHARGE_STEPS
+    pitches = [pitch(segment * step + 0.003) for segment in range(CHARGE_STEPS)]
     self.assertTrue(all(b > a for a, b in zip(pitches, pitches[1:], strict=False)), pitches)
     self.assertAlmostEqual(pitches[-1] / pitches[0], 4.0, delta=0.4)
 
@@ -277,8 +279,9 @@ class TestAudio(unittest.TestCase):
     self.assertLess(float(np.abs(timeline).max()), 1.0)
     with wave.open(str(directory / "count-3.wav"), "rb") as file:
       count = np.frombuffer(file.readframes(file.getnframes()), dtype="<i2").astype(np.float32) / 32768
-    # count-3 at 8 s sits between ticks, below the knee: exactly the clip times the gain.
-    np.testing.assert_allclose(timeline[8 * SAMPLE_RATE:8 * SAMPLE_RATE + len(count)], count * VOICE_GAIN, atol=1e-5)
+    # count-3 lands with the tick as 3 shows (8 s), below the knee: effects + clip x gain.
+    effects = synth_effects()[8 * SAMPLE_RATE:8 * SAMPLE_RATE + len(count)]
+    np.testing.assert_allclose(timeline[8 * SAMPLE_RATE:8 * SAMPLE_RATE + len(count)], effects + count * VOICE_GAIN, atol=1e-5)
     np.testing.assert_array_equal(audio_slice(timeline, -2, 5), np.r_[0, 0, timeline[:3]])
     np.testing.assert_array_equal(audio_slice(timeline, len(timeline) - 2, 5), np.r_[timeline[-2:], 0, 0, 0])
 
@@ -288,7 +291,7 @@ class TestAudio(unittest.TestCase):
     except ImportError as exc:
       self.skipTest(f"soundd unavailable: {exc}")
     player = object.__new__(soundd.Soundd)
-    timeline = np.full(DURATION_NS * SAMPLE_RATE // 1_000_000_000, 0.5, dtype=np.float32)
+    timeline = np.full(AUDIO_NS * SAMPLE_RATE // 1_000_000_000, 0.5, dtype=np.float32)
     player._asurada_audio = timeline
     player.current_alert = 0
     chime = np.full(4096, 0.4, dtype=np.float32)

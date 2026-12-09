@@ -12,7 +12,7 @@ from openpilot.common.realtime import Ratekeeper
 from openpilot.common.utils import retry
 from openpilot.common.swaglog import cloudlog
 
-from openpilot.selfdrive.ui.asurada import DURATION_NS, WARNING_SOUNDS, audio_slice, fresh, is_warning, load_audio, soft_limit
+from openpilot.selfdrive.ui.asurada import AUDIO_NS, WARNING_SOUNDS, audio_slice, fresh, is_warning, load_audio, soft_limit
 from openpilot.system import micd
 from openpilot.common.hardware import HARDWARE
 
@@ -184,7 +184,7 @@ class Soundd(QuietMode):
                and int(self.current_alert) not in WARNING_SOUNDS)
     if start and not allowed:
       self._asurada_blocked_start = start
-    if start and allowed and start != self._asurada_blocked_start and now_ns < start + DURATION_NS:
+    if start and allowed and start != self._asurada_blocked_start and now_ns < start + AUDIO_NS:
       # Checked at 20 Hz; a block may start up to one lease later.
       self._asurada_lease = start, now_ns + ASURADA_LEASE_NS
     else:

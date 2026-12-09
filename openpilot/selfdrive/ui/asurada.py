@@ -55,6 +55,10 @@ CHARGE_NS = 1_000_000_000
 COUNTDOWN_NS = 10_000_000_000
 DURATION_NS = CHARGE_NS + COUNTDOWN_NS
 HOLD_NS = 300_000_000
+# The audio runs through the hold, where 0 stays on screen.
+AUDIO_NS = DURATION_NS + HOLD_NS
+# The bar has 16 segments; the charge-up lights one at a time.
+CHARGE_STEPS = 16
 # Commit this much before the presentation time so soundd can line up audio.
 START_LEAD_NS = 200_000_000
 FRESH_NS = 200_000_000
@@ -257,20 +261,23 @@ def _add(timeline, seconds, clip, gain):
 
 
 def synth_effects():
-  """The electronic effects, generated rather than shipped as files."""
-  timeline = np.zeros(DURATION_NS * SAMPLE_RATE // 1_000_000_000, dtype=np.float32)
+  """The electronic effects, generated rather than shipped as files, cued to the animation.
+
+  Charge-up: one pip per bar segment as it lights, two octaves up, over a rising hum,
+  then a two-tone hit as the bar is full and 10 shows. Countdown: a tick each time the
+  digit drops (3-2-1 higher), and a falling power-down while 0 holds on screen.
+  """
+  timeline = np.zeros(AUDIO_NS * SAMPLE_RATE // 1_000_000_000, dtype=np.float32)
   charge = CHARGE_NS / 1e9
-  # Charge-up: a rising hum under ten stepped pips, one per digit 0 -> 9, two octaves up.
   _add(timeline, 0.0, _blip(140, charge, decay=10.0, sweep_to=560) * np.linspace(0.3, 1.0, int(charge * SAMPLE_RATE)), 0.10)
-  for step in range(10):
-    _add(timeline, step * charge / 10, _blip(330 * 4 ** (step / 9), 0.07, decay=0.035), 0.34)
-  # Fully charged: a bright two-tone hit as the countdown begins.
+  for segment in range(CHARGE_STEPS):
+    _add(timeline, segment * charge / CHARGE_STEPS, _blip(330 * 4 ** (segment / (CHARGE_STEPS - 1)), 0.05, decay=0.025), 0.30)
   _add(timeline, charge, _blip(1320, 0.16, decay=0.06), 0.30)
   _add(timeline, charge, _blip(1980, 0.16, decay=0.05), 0.20)
-  # Countdown ticks between the spoken cues; the last three are higher.
-  for second in range(10):
-    last = second >= 7
-    _add(timeline, charge + second + 0.5, _blip(1500 if last else 1000, 0.05, decay=0.015), 0.26 if last else 0.20)
+  for second in range(1, 10):
+    high = second >= 7  # the digit shows 3, 2, 1
+    _add(timeline, charge + second, _blip(1500 if high else 1000, 0.05, decay=0.015), 0.26 if high else 0.20)
+  _add(timeline, charge + 10, _blip(880, HOLD_NS / 1e9, decay=0.15, sweep_to=220), 0.30)
   return timeline
 
 
