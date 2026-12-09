@@ -13,6 +13,9 @@ HEIGHT = 240
 BOOST_DURATION = 10.0
 CHARGE_DURATION = 0.7  # matches asurada.CHARGE_NS
 SEGMENT_COUNT = 10
+# Segments per part of the bar (vertical, arc, horizontal), so the segment lines fall on
+# the corners. Each part is split evenly.
+SEGMENT_SPLIT = (2, 2, 6)
 
 BAR_THICKNESS = 90
 OUTER_RADIUS = 145
@@ -35,6 +38,13 @@ ACTIVE_RED = "#FF2026"
 INACTIVE_RED = "#240305"
 SEGMENT_BORDER = "#6B0A0D"
 DIGIT_COLOR = "#FFFFFF"
+
+# Digit flicker, like an old fluorescent display: small random dips at FLICKER_HZ, and a
+# short dim each time the countdown digit changes.
+FLICKER_HZ = 24
+FLICKER_DEPTH = 0.2
+CHANGE_DIM_S = 0.06
+CHANGE_DIM_LEVEL = 0.45
 
 BOOST_FONT_SIZE = 47
 
@@ -75,13 +85,24 @@ def gauge_point(s, outer):
     )
 
 
+def segment_bounds():
+    """Path positions of the segment edges: each part of the bar split evenly."""
+    assert sum(SEGMENT_SPLIT) == SEGMENT_COUNT
+    bounds = [0.0]
+    for length, count in zip((VERTICAL_LENGTH, ARC_LENGTH, HORIZONTAL_LENGTH), SEGMENT_SPLIT, strict=True):
+        start = bounds[-1]
+        bounds += [start + length * (k + 1) / count for k in range(count)]
+    return bounds
+
+
 def generate_segments():
     segments = []
 
+    bounds = segment_bounds()
+
     for i in range(SEGMENT_COUNT):
 
-        a = TOTAL_LENGTH * i / SEGMENT_COUNT
-        b = TOTAL_LENGTH * (i + 1) / SEGMENT_COUNT
+        a, b = bounds[i], bounds[i + 1]
 
         if i != 0:
             a += SEGMENT_GAP / 2
@@ -186,6 +207,29 @@ BOOST_PATHS = [
 def _state(remaining):
   remaining = min(BOOST_DURATION, max(0.0, remaining))
   return math.ceil(remaining * SEGMENT_COUNT / BOOST_DURATION), math.ceil(remaining)
+
+
+def _digit_level(elapsed, since_change=None):
+  """Brightness of the digits, 0..1. Deterministic in elapsed, so frames can be replayed."""
+  n = int(max(0.0, elapsed) * FLICKER_HZ)
+  noise = ((n * 2654435761) % 4096) / 4095
+  level = 1.0 - FLICKER_DEPTH * noise * noise
+  if since_change is not None and since_change < CHANGE_DIM_S:
+    level *= CHANGE_DIM_LEVEL
+  return level
+
+
+def _run_state(elapsed):
+  """(segments lit from the far end, digit, BOOST lit, digit brightness) at seconds into a run."""
+  if elapsed < CHARGE_DURATION:
+    progress = max(0.0, elapsed) / CHARGE_DURATION
+    lit, number = _charge_state(progress)
+    # Digits step every 0.07 s while charging: flicker only, no dim on each step.
+    return lit, number, int(progress * 10) % 2 == 0, _digit_level(elapsed)
+  countdown = elapsed - CHARGE_DURATION
+  lit, number = _state(BOOST_DURATION - countdown)
+  since_change = countdown % 1.0 if countdown < BOOST_DURATION else countdown - BOOST_DURATION
+  return lit, number, True, _digit_level(elapsed, since_change)
 
 
 def _charge_state(progress):
@@ -362,31 +406,31 @@ class AsuradaBoost:
     return True
 
   def draw_run(self, elapsed):
-    """Draw a run CHARGE_DURATION of charge-up then the countdown, from seconds since its start."""
-    if elapsed < CHARGE_DURATION:
-      self.draw_charge(max(0.0, elapsed) / CHARGE_DURATION)
-    else:
-      self.draw_frame(BOOST_DURATION - (elapsed - CHARGE_DURATION))
+    """Draw a run from seconds since its start: CHARGE_DURATION of charge-up, then the countdown.
+
+    Charge-up fills the bar from its far end back, so the countdown drains it the same way it
+    filled; the digits count 0 -> 9 and BOOST flashes. The digits flicker throughout.
+    """
+    lit, number, boost_on, level = _run_state(elapsed)
+    self._draw(lit, number, self._active if boost_on else self._inactive, level)
 
   def draw_charge(self, progress):
-    """Charge-up: the bar fills from its far end back, so the countdown drains it the same way
-    it filled; the digits count 0 -> 9, BOOST flashes."""
-    lit, number = _charge_state(progress)
-    self._draw(lambda i: i >= SEGMENT_COUNT - lit, number, self._active if int(progress * 10) % 2 == 0 else self._inactive)
+    self.draw_run(progress * CHARGE_DURATION)
 
   def draw_frame(self, remaining):
     """Draw a deterministic countdown state for the standalone mock and screenshots."""
-    active_count, number = _state(remaining)
-    self._draw(lambda i: i >= SEGMENT_COUNT - active_count, number, self._active)
+    self.draw_run(CHARGE_DURATION + BOOST_DURATION - remaining)
 
-  def _draw(self, is_lit, number, boost_color):
+  def _draw(self, lit, number, boost_color, digit_level):
     rl.draw_rectangle(0, 0, WIDTH, HEIGHT, self._background)
     for i, (fill, stroke) in enumerate(self._bar):
-      _draw_triangles(fill, self._active if is_lit(i) else self._inactive)
+      _draw_triangles(fill, self._active if i >= SEGMENT_COUNT - lit else self._inactive)
       _draw_triangles(stroke, self._border)
     _draw_triangles(self._brackets, self._white)
+    value = round(255 * digit_level)
+    digit_color = rl.Color(value, value, value, 255)
     for position, digit in enumerate(divmod(number, 10)):
       for segment, vertices in enumerate(self._digits[position]):
-        color = self._white if segment in DIGIT_MAP[digit] else self._background
+        color = digit_color if segment in DIGIT_MAP[digit] else self._background
         _draw_triangles(vertices, color)
     _draw_triangles(self._boost, boost_color)

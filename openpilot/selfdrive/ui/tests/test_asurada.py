@@ -339,5 +339,44 @@ class TestAudio(unittest.TestCase):
     np.testing.assert_allclose(out[:, 0], 0.4, atol=1e-6)
 
 
+class TestWidget(unittest.TestCase):
+  def setUp(self):
+    try:
+      from openpilot.selfdrive.ui.mici.widgets import asurada_boost
+    except ImportError as exc:
+      self.skipTest(f"widget unavailable: {exc}")
+    self.ab = asurada_boost
+
+  def test_segment_lines_fall_on_the_corners(self):
+    ab = self.ab
+    bounds = ab.segment_bounds()
+    self.assertEqual(len(bounds), ab.SEGMENT_COUNT + 1)
+    self.assertTrue(all(b > a for a, b in zip(bounds, bounds[1:], strict=False)))
+    for corner in (ab.VERTICAL_LENGTH, ab.VERTICAL_LENGTH + ab.ARC_LENGTH, ab.TOTAL_LENGTH):
+      self.assertTrue(any(abs(b - corner) < 1e-9 for b in bounds), corner)
+
+  def test_one_segment_per_countdown_second(self):
+    ab = self.ab
+    self.assertEqual(ab.SEGMENT_COUNT, 10)
+    for second in range(10):
+      lit, number, boost_on, _ = ab._run_state(ab.CHARGE_DURATION + second + 0.5)
+      self.assertEqual((lit, number, boost_on), (10 - second, 10 - second, True))
+    # Charge-up fills all ten.
+    self.assertEqual(ab._run_state(ab.CHARGE_DURATION - 1e-6)[0], 10)
+    self.assertEqual(ab._run_state(0.0)[0], 0)
+
+  def test_digit_flicker(self):
+    ab = self.ab
+    levels = [ab._run_state(ab.CHARGE_DURATION + 0.1 + t / 100)[3] for t in range(80)]
+    self.assertGreaterEqual(min(levels), 1 - ab.FLICKER_DEPTH)
+    self.assertLessEqual(max(levels), 1.0)
+    self.assertGreater(max(levels) - min(levels), 0.05)  # it does flicker
+    # Dim right after the digit changes, back after CHANGE_DIM_S.
+    change = ab.CHARGE_DURATION + 3
+    self.assertLess(ab._run_state(change + 0.01)[3], ab.CHANGE_DIM_LEVEL + 1e-9)
+    self.assertGreaterEqual(ab._run_state(change + ab.CHANGE_DIM_S + 0.01)[3], 1 - ab.FLICKER_DEPTH)
+    self.assertEqual(ab._run_state(5.0)[3], ab._run_state(5.0)[3])  # replayable
+
+
 if __name__ == "__main__":
   unittest.main()
