@@ -51,16 +51,15 @@ PEDAL_RELEASE_NS = 1_000_000_000
 # The qualifying press must begin within this long after shifting into S/M.
 ARM_WINDOW_NS = 10_000_000_000
 
-CHARGE_NS = 1_000_000_000
+# 2026-12-09: about 0.7 s; 1 s felt too long.
+CHARGE_NS = 700_000_000
 COUNTDOWN_NS = 10_000_000_000
 DURATION_NS = CHARGE_NS + COUNTDOWN_NS
 HOLD_NS = 300_000_000
 # The audio runs through the hold, where 0 stays on screen.
 AUDIO_NS = DURATION_NS + HOLD_NS
-# The bar has 16 segments; the charge-up lights one at a time.
+# The bar has 16 segments; the charge-up lights one at a time, one bleep each.
 CHARGE_STEPS = 16
-# Two bleeps per segment: the charge-up chatter runs at 32 per second.
-CHARGE_BLEEPS = 2 * CHARGE_STEPS
 # Commit this much before the presentation time so soundd can line up audio.
 START_LEAD_NS = 200_000_000
 FRESH_NS = 200_000_000
@@ -75,13 +74,15 @@ SAMPLE_RATE = 48_000
 # The speech clips peak around 0.47; this brings them to about 0.9 (loud enough in the car,
 # fine on its own). Everything ends in soft_limit(), never a hard clip.
 VOICE_GAIN = 1.9
-# Seconds into the run; the countdown starts after the charge-up.
+# Seconds into the run. The first line starts 80 % into the charge-up; the rest are
+# seconds into the countdown, when 5, 3, 2 and 1 show.
+_CHARGE_S = CHARGE_NS / 1e9
 VOICE_CUES = (
-  (0.8, "boost-start.wav"),  # 80 % into the charge-up
-  (6, "five-second-callout.wav"),
-  (8, "count-3.wav"),
-  (9, "count-2.wav"),
-  (10, "count-1.wav"),
+  (0.8 * _CHARGE_S, "boost-start.wav"),
+  (_CHARGE_S + 5, "five-second-callout.wav"),
+  (_CHARGE_S + 7, "count-3.wav"),
+  (_CHARGE_S + 8, "count-2.wav"),
+  (_CHARGE_S + 9, "count-1.wav"),
 )
 # Seconds of each clip to keep. count-3 ends in an engine-like hum after the voice
 # (from 0.26 s, ~400 Hz), which the driver did not want.
@@ -290,7 +291,7 @@ def synth_effects():
   In the style of a race-car AI computer (2026-12-09 reference): chattering bleeps
   that bend up, a high turbine whine that rises, and a hiss as the boost fires. All synthesized here; no recorded effects.
 
-  Charge-up: two bleeps per bar segment, one as it lights, pitches jumping around a register
+  Charge-up: one bleep per bar segment as it lights, pitches jumping around a register
   that climbs, over a rising whine; the boost hiss fires as the bar is full and 10 shows.
   Countdown: a double bleep each time the digit drops (3-2-1 higher). Nothing at the end
   (2026-12-09: no thump at full, no power-down).
@@ -299,9 +300,10 @@ def synth_effects():
   charge = CHARGE_NS / 1e9
   rng = np.random.default_rng(20261209)
   _add(timeline, 0.0, _bleep(3400, charge, decay=10.0, sweep_to=5200, harmonics=(1.0,)) * np.linspace(0.2, 1.0, int(charge * SAMPLE_RATE)), 0.10)
-  for bleep in range(CHARGE_BLEEPS):
-    register = 600 * 3 ** (bleep / (CHARGE_BLEEPS - 1))  # 600 -> 1800 Hz
-    _add(timeline, bleep * charge / CHARGE_BLEEPS, _bleep(register * rng.uniform(1.0, 1.7), 0.03, decay=0.018), 0.30)
+  step = charge / CHARGE_STEPS
+  for segment in range(CHARGE_STEPS):
+    register = 600 * 3 ** (segment / (CHARGE_STEPS - 1))  # 600 -> 1800 Hz
+    _add(timeline, segment * step, _bleep(register * rng.uniform(1.0, 1.7), min(0.055, step), decay=0.04), 0.30)
   # The boost fires: the hiss swells in as the bar is full.
   _add(timeline, charge, _noise(0.5, 1500, 9000, attack=0.04, decay=0.16, seed=1), 0.30)
   for second in range(1, 10):

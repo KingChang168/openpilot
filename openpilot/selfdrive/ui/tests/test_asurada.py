@@ -6,7 +6,7 @@ import wave
 import numpy as np
 
 from openpilot.selfdrive.ui.asurada import (
-  ARM_WINDOW_NS, AUDIO_NS, CHARGE_BLEEPS, CHARGE_NS, CHARGE_STEPS, DURATION_NS, FRESH_NS, FUTURE_NS, HOLD_NS, INVALID_GRACE_NS, LIMIT_KNEE,
+  ARM_WINDOW_NS, AUDIO_NS, CHARGE_NS, CHARGE_STEPS, DURATION_NS, FRESH_NS, FUTURE_NS, HOLD_NS, INVALID_GRACE_NS, LIMIT_KNEE,
   PEDAL_RELEASE_NS, SAMPLE_RATE, SHIFT_HOLD_NS, START_LEAD_NS, STOMP_HOLD_NS, VOICE_CUES, VOICE_FADE_S, VOICE_GAIN, VOICE_KEEP,
   BoostTrigger, accel_pedal, audio_slice, fresh, gateway_gear, is_warning, load_audio, soft_limit, synth_effects,
 )
@@ -247,6 +247,16 @@ class TestRun(unittest.TestCase):
 
 
 class TestAudio(unittest.TestCase):
+  def test_charge_timing(self):
+    self.assertEqual(CHARGE_NS, 700_000_000)
+    # The first line starts 80 % into the charge-up.
+    self.assertAlmostEqual(VOICE_CUES[0][0], 0.8 * CHARGE_NS / 1e9)
+    try:
+      from openpilot.selfdrive.ui.mici.widgets.asurada_boost import CHARGE_DURATION
+    except ImportError as exc:
+      self.skipTest(f"widget unavailable: {exc}")
+    self.assertAlmostEqual(CHARGE_DURATION, CHARGE_NS / 1e9)  # picture and sound charge together
+
   def test_soft_limit(self):
     x = np.linspace(-3, 3, 6001, dtype=np.float32)
     y = soft_limit(x)
@@ -258,8 +268,7 @@ class TestAudio(unittest.TestCase):
   def test_charge_bleeps_follow_the_bar(self):
     timeline = synth_effects()
     self.assertEqual(len(timeline), AUDIO_NS * SAMPLE_RATE // 1_000_000_000)
-    step = CHARGE_NS / 1e9 / CHARGE_BLEEPS
-    self.assertEqual(CHARGE_BLEEPS % CHARGE_STEPS, 0)  # every segment lights on a bleep
+    step = CHARGE_NS / 1e9 / CHARGE_STEPS
 
     def pitch(seconds):
       # The bleeps sit below the whine (3.4 kHz and up).
@@ -275,13 +284,14 @@ class TestAudio(unittest.TestCase):
       freqs = np.fft.rfftfreq(len(piece), 1 / SAMPLE_RATE)
       return float(np.sum(np.abs(spectrum[(freqs > 500) & (freqs < 3200)]) ** 2))
 
-    pitches = [pitch(bleep * step + 0.002) for bleep in range(CHARGE_BLEEPS)]
-    # Each bleep is loud at its start and faded before the next one (until the voice comes in).
-    for bleep in range(int((VOICE_CUES[0][0] - 0.03) / step)):
-      at = bleep * step
-      self.assertGreater(level(at, at + 0.01), 3 * level(at + 0.02, at + 0.03), bleep)
+    pitches = [pitch(segment * step + 0.002) for segment in range(CHARGE_STEPS)]
+    # One bleep per segment as it lights: loud at its start, faded before the next one
+    # (until the voice comes in).
+    for segment in range(int((VOICE_CUES[0][0] - step) / step)):
+      at = segment * step
+      self.assertGreater(level(at, at + 0.01), 3 * level(at + step - 0.01, at + step - 0.002), segment)
     # Pitches jump around, but the register climbs.
-    half = CHARGE_BLEEPS // 2
+    half = CHARGE_STEPS // 2
     self.assertGreater(np.mean(pitches[half:]), 1.5 * np.mean(pitches[:half]), pitches)
 
   def test_mix_levels_and_buffer_edges(self):
@@ -292,11 +302,12 @@ class TestAudio(unittest.TestCase):
     self.assertLess(float(np.abs(timeline).max()), 1.0)
     with wave.open(str(directory / "count-3.wav"), "rb") as file:
       count = np.frombuffer(file.readframes(file.getnframes()), dtype="<i2").astype(np.float32) / 32768
-    # count-3 lands with the tick as 3 shows (8 s), below the knee: effects + clip x gain,
+    # count-3 lands with the tick as 3 shows, below the knee: effects + clip x gain,
     # and its engine-like tail is cut: only the effects after VOICE_KEEP.
     keep = int(VOICE_KEEP["count-3.wav"] * SAMPLE_RATE)
     body = keep - int(VOICE_FADE_S * SAMPLE_RATE)
-    at = 8 * SAMPLE_RATE
+    at = round({name: t for t, name in VOICE_CUES}["count-3.wav"] * SAMPLE_RATE)
+    self.assertEqual(at, (CHARGE_NS + 7_000_000_000) * SAMPLE_RATE // 1_000_000_000)
     effects = synth_effects()
     np.testing.assert_allclose(timeline[at:at + body], effects[at:at + body] + count[:body] * VOICE_GAIN, atol=1e-5)
     np.testing.assert_allclose(timeline[at + keep:at + len(count)], effects[at + keep:at + len(count)], atol=1e-6)
