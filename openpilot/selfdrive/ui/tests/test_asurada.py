@@ -7,7 +7,7 @@ import numpy as np
 
 from openpilot.selfdrive.ui.asurada import (
   ARM_WINDOW_NS, AUDIO_NS, CHARGE_NS, CHARGE_STEPS, DURATION_NS, FRESH_NS, FUTURE_NS, HOLD_NS, INVALID_GRACE_NS, LIMIT_KNEE,
-  PEDAL_RELEASE_NS, SAMPLE_RATE, SHIFT_HOLD_NS, START_LEAD_NS, STOMP_HOLD_NS, VOICE_GAIN,
+  PEDAL_RELEASE_NS, SAMPLE_RATE, SHIFT_HOLD_NS, START_LEAD_NS, STOMP_HOLD_NS, VOICE_FADE_S, VOICE_GAIN, VOICE_KEEP,
   BoostTrigger, accel_pedal, audio_slice, fresh, gateway_gear, is_warning, load_audio, soft_limit, synth_effects,
 )
 
@@ -290,9 +290,16 @@ class TestAudio(unittest.TestCase):
     self.assertLess(float(np.abs(timeline).max()), 1.0)
     with wave.open(str(directory / "count-3.wav"), "rb") as file:
       count = np.frombuffer(file.readframes(file.getnframes()), dtype="<i2").astype(np.float32) / 32768
-    # count-3 lands with the tick as 3 shows (8 s), below the knee: effects + clip x gain.
-    effects = synth_effects()[8 * SAMPLE_RATE:8 * SAMPLE_RATE + len(count)]
-    np.testing.assert_allclose(timeline[8 * SAMPLE_RATE:8 * SAMPLE_RATE + len(count)], effects + count * VOICE_GAIN, atol=1e-5)
+    # count-3 lands with the tick as 3 shows (8 s), below the knee: effects + clip x gain,
+    # and its engine-like tail is cut: only the effects after VOICE_KEEP.
+    keep = int(VOICE_KEEP["count-3.wav"] * SAMPLE_RATE)
+    body = keep - int(VOICE_FADE_S * SAMPLE_RATE)
+    at = 8 * SAMPLE_RATE
+    effects = synth_effects()
+    np.testing.assert_allclose(timeline[at:at + body], effects[at:at + body] + count[:body] * VOICE_GAIN, atol=1e-5)
+    np.testing.assert_allclose(timeline[at + keep:at + len(count)], effects[at + keep:at + len(count)], atol=1e-6)
+    # Nothing plays while 0 holds.
+    self.assertEqual(float(np.abs(timeline[(CHARGE_NS + 10_000_000_000) * SAMPLE_RATE // 1_000_000_000:]).max()), 0.0)
     np.testing.assert_array_equal(audio_slice(timeline, -2, 5), np.r_[0, 0, timeline[:3]])
     np.testing.assert_array_equal(audio_slice(timeline, len(timeline) - 2, 5), np.r_[timeline[-2:], 0, 0, 0])
 

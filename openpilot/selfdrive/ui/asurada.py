@@ -81,6 +81,10 @@ VOICE_CUES = (
   (9, "count-2.wav"),
   (10, "count-1.wav"),
 )
+# Seconds of each clip to keep. count-3 ends in an engine-like hum after the voice
+# (from 0.26 s, ~400 Hz), which the driver did not want.
+VOICE_KEEP = {"count-3.wav": 0.25}
+VOICE_FADE_S = 0.01
 LIMIT_KNEE = 0.8
 
 
@@ -272,11 +276,6 @@ def _noise(seconds, lo, hi, *, attack, decay, seed):
   return (hiss * _envelope(n, attack=attack, decay=decay)).astype(np.float32)
 
 
-def _thump(seconds):
-  """A short low hit, pitched to what the small speaker can still play."""
-  return _bleep(180, seconds, decay=0.07, sweep_to=90)
-
-
 def _add(timeline, seconds, clip, gain):
   start = int(round(seconds * SAMPLE_RATE))
   end = min(len(timeline), start + len(clip))
@@ -287,13 +286,12 @@ def synth_effects():
   """The electronic effects, generated rather than shipped as files, cued to the animation.
 
   In the style of a race-car AI computer (2026-12-09 reference): chattering bleeps
-  that bend up, a high turbine whine that rises, and a thump-then-hiss as the boost
-  fires. All synthesized here; no recorded effects.
+  that bend up, a high turbine whine that rises, and a hiss as the boost fires. All synthesized here; no recorded effects.
 
   Charge-up: one bleep per bar segment as it lights, pitches jumping around a register
-  that climbs, over a rising whine; the boost fires as the bar is full and 10 shows.
-  Countdown: a double bleep each time the digit drops (3-2-1 higher). While 0 holds,
-  the whine falls away under a last puff of hiss.
+  that climbs, over a rising whine; the boost hiss fires as the bar is full and 10 shows.
+  Countdown: a double bleep each time the digit drops (3-2-1 higher). Nothing at the end
+  (2026-12-09: no thump at full, no power-down).
   """
   timeline = np.zeros(AUDIO_NS * SAMPLE_RATE // 1_000_000_000, dtype=np.float32)
   charge = CHARGE_NS / 1e9
@@ -302,17 +300,13 @@ def synth_effects():
   for segment in range(CHARGE_STEPS):
     register = 600 * 3 ** (segment / (CHARGE_STEPS - 1))  # 600 -> 1800 Hz
     _add(timeline, segment * charge / CHARGE_STEPS, _bleep(register * rng.uniform(1.0, 1.7), 0.055, decay=0.04), 0.30)
-  # The boost fires: a low thump, then the hiss swells in just after it.
-  _add(timeline, charge, _thump(0.25), 0.45)
-  _add(timeline, charge + 0.03, _noise(0.5, 1500, 9000, attack=0.04, decay=0.16, seed=1), 0.30)
+  # The boost fires: the hiss swells in as the bar is full.
+  _add(timeline, charge, _noise(0.5, 1500, 9000, attack=0.04, decay=0.16, seed=1), 0.30)
   for second in range(1, 10):
     high = second >= 7  # the digit shows 3, 2, 1
     base = 1900 if high else 1300
     _add(timeline, charge + second, _bleep(base, 0.045, decay=0.03), 0.24)
     _add(timeline, charge + second + 0.06, _bleep(base * 1.5, 0.045, decay=0.03), 0.24)
-  hold = HOLD_NS / 1e9
-  _add(timeline, charge + 10, _bleep(5200, hold, decay=0.2, sweep_to=1200, harmonics=(1.0,)), 0.12)
-  _add(timeline, charge + 10, _noise(hold, 1500, 9000, attack=0.01, decay=0.08, seed=2), 0.18)
   return timeline
 
 
@@ -324,6 +318,10 @@ def load_audio(directory: Path):
       if (clip.getnchannels(), clip.getsampwidth(), clip.getframerate()) != (1, 2, SAMPLE_RATE):
         raise ValueError(f"Unexpected ASURADA clip format: {filename}")
       samples = np.frombuffer(clip.readframes(clip.getnframes()), dtype="<i2").astype(np.float32) / 32768.0
+    if filename in VOICE_KEEP:
+      samples = samples[:int(VOICE_KEEP[filename] * SAMPLE_RATE)].copy()
+      fade = int(VOICE_FADE_S * SAMPLE_RATE)
+      samples[-fade:] *= np.linspace(1, 0, fade, dtype=np.float32)
     _add(timeline, seconds, samples, VOICE_GAIN)
   return soft_limit(timeline)
 
