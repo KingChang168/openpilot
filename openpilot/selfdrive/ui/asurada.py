@@ -58,8 +58,8 @@ DURATION_NS = CHARGE_NS + COUNTDOWN_NS
 HOLD_NS = 300_000_000
 # The audio runs through the hold, where 0 stays on screen.
 AUDIO_NS = DURATION_NS + HOLD_NS
-# The bar has 16 segments; the charge-up lights one at a time, one bleep each.
-CHARGE_STEPS = 16
+# The bar has 10 segments (experiment); the charge-up lights one at a time, one bleep each.
+CHARGE_STEPS = 10
 # Commit this much before the presentation time so soundd can line up audio.
 START_LEAD_NS = 200_000_000
 FRESH_NS = 200_000_000
