@@ -90,6 +90,8 @@ class DeveloperLayoutMici(NavScroller):
                                               toggle_callback=lambda checked: (gui_app.set_show_touches(checked), gui_app.set_show_fps(checked)),
                                               description=tr_noop("Show touch locations and the UI frame rate."))
 
+    self._asurada_toggle = BigParamControl("ASURADA BOOST", "AsuradaBoostEnabled",
+                                           description=tr_noop("Caddy: floor it (90%), or shift into S/M with at least 60% throttle, to charge up and start the BOOST countdown. Brake or lifting off ends it."))
     self._scroller.add_widgets([
       self._adb_toggle,
       self._ssh_toggle,
@@ -99,6 +101,7 @@ class DeveloperLayoutMici(NavScroller):
       self._lat_maneuver_toggle,
       self._alpha_long_toggle,
       self._debug_mode_toggle,
+      self._asurada_toggle,
       self._navigation_toggle,
     ])
 
@@ -111,9 +114,10 @@ class DeveloperLayoutMici(NavScroller):
       ("LateralManeuverMode", self._lat_maneuver_toggle),
       ("AlphaLongitudinalEnabled", self._alpha_long_toggle),
       ("ShowDebugInfo", self._debug_mode_toggle),
+      ("AsuradaBoostEnabled", self._asurada_toggle),
       ("NavigationEnabled", self._navigation_toggle),
     )
-    onroad_blocked_toggles = (self._adb_toggle, self._joystick_toggle)
+    onroad_blocked_toggles = (self._adb_toggle, self._joystick_toggle, self._asurada_toggle)
     release_blocked_toggles = (self._joystick_toggle, self._long_maneuver_toggle, self._lat_maneuver_toggle, self._alpha_long_toggle, self._navigation_toggle)
     engaged_blocked_toggles = (self._long_maneuver_toggle, self._lat_maneuver_toggle, self._alpha_long_toggle)
 

@@ -157,7 +157,7 @@ class UIState(UIStateSP):
   def is_offroad(self) -> bool:
     return not self.started
 
-  def update(self) -> None:
+  def update(self, *, defer_device: bool = False) -> None:
     self.prime_state.start()  # start thread after manager forks ui
     if self._params_thread is None:
       self._params_thread = threading.Thread(target=self._params_refresh_worker, daemon=True)
@@ -167,7 +167,8 @@ class UIState(UIStateSP):
     self._update_state()
     self._update_status()
     self._update_chestnut_state()
-    device.update()
+    if not defer_device:
+      device.update()
     UIStateSP.update(self)
 
   def _params_refresh_worker(self):
@@ -354,15 +355,15 @@ class Device(DeviceSP):
   def add_interactive_timeout_callback(self, callback: Callable):
     self._interactive_timeout_callbacks.append(callback)
 
-  def update(self):
+  def update(self, *, asurada_active: bool = False):
     self._start_brightness_thread()  # start thread after manager forks ui
 
     # do initial reset
     if self._interaction_time <= 0:
       self._reset_interactive_timeout()
 
-    self._update_brightness()
-    self._update_wakefulness()
+    self._update_brightness(asurada_active)
+    self._update_wakefulness(asurada_active)
 
   def _start_brightness_thread(self):
     if self._brightness_thread is None or not self._brightness_thread.is_alive():
@@ -381,7 +382,7 @@ class Device(DeviceSP):
       brightness = BACKLIGHT_OFFROAD
     self._offroad_brightness = min(max(brightness, 0), 100)
 
-  def _update_brightness(self):
+  def _update_brightness(self, asurada_active: bool = False):
     clipped_brightness = self._offroad_brightness
 
     if ui_state.started and ui_state.light_sensor >= 0:
@@ -404,7 +405,9 @@ class Device(DeviceSP):
     if gui_app.sunnypilot_ui():
       brightness = DeviceSP.set_onroad_brightness(ui_state, self._awake, brightness)
 
-    if not self._awake:
+    if asurada_active:
+      brightness = max(30, brightness)
+    elif not self._awake:
       brightness = 0
 
     if brightness != self._last_brightness:
@@ -412,7 +415,7 @@ class Device(DeviceSP):
       self._brightness_event.set()
       self._last_brightness = int(brightness)
 
-  def _update_wakefulness(self):
+  def _update_wakefulness(self, asurada_active: bool = False):
     # Handle interactive timeout
     ignition_just_turned_off = not ui_state.ignition and self._ignition
     ignition_just_turned_on = ui_state.ignition and not self._ignition
@@ -425,7 +428,7 @@ class Device(DeviceSP):
 
       self._reset_interactive_timeout()
 
-    interaction_timeout = time.monotonic() > self._interaction_time
+    interaction_timeout = not asurada_active and time.monotonic() > self._interaction_time
     if interaction_timeout and not self._prev_timed_out:
       for callback in self._interactive_timeout_callbacks:
         callback()

@@ -2399,6 +2399,7 @@ struct Sentinel {
 struct UIDebug {
   cpuTimeMillis @0 :Float32;
   frameTimeMillis @1 :Float32;
+  asuradaStartMonoTime @2 :UInt64;
 }
 
 struct ManagerState {

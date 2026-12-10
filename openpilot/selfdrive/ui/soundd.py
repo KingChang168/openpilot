@@ -1,4 +1,5 @@
 import math
+from pathlib import Path
 import numpy as np
 import time
 import wave
@@ -11,6 +12,7 @@ from openpilot.common.realtime import Ratekeeper
 from openpilot.common.utils import retry
 from openpilot.common.swaglog import cloudlog
 
+from openpilot.selfdrive.ui.asurada import AUDIO_NS, WARNING_SOUNDS, audio_slice, fresh, is_warning, load_audio, soft_limit
 from openpilot.system import micd
 from openpilot.common.hardware import HARDWARE
 
@@ -20,6 +22,12 @@ SAMPLE_RATE = 48000
 SAMPLE_BUFFER = 4096 # (approx 100ms)
 MAX_VOLUME = 1.0
 MIN_VOLUME = 0.1
+ASURADA_VOLUME = 1.0  # the timeline is already leveled; do not follow cabin noise down
+# Informational chimes under ASURADA. Both at full level summed past 1.0 and the hard clip
+# crackled in the car (2026-12-09); the run already carries its own sound.
+OP_DUCK = 0.35
+# How long one passing check lets new audio blocks start (two soundd loop periods).
+ASURADA_LEASE_NS = 100_000_000
 ALERT_RAMP_TIME = 4 # seconds to ramp to max volume for warningImmediate
 SELFDRIVE_STATE_TIMEOUT = 5 # 5 seconds
 FILTER_DT = 1. / (micd.SAMPLE_RATE / micd.FFT_SAMPLES)
@@ -75,6 +83,14 @@ class Soundd(QuietMode):
     super().__init__()
 
     self.load_sounds()
+    self._asurada_audio = None
+    self._asurada_lease = (0, 0)
+    self._asurada_blocked_start = 0
+    if HARDWARE.get_device_type() == "mici":
+      try:
+        self._asurada_audio = load_audio(Path(BASEDIR) / "openpilot/selfdrive/assets/sounds/asurada")
+      except (OSError, EOFError, ValueError, wave.Error) as exc:
+        cloudlog.warning(f"ASURADA audio unavailable: {exc}")
 
     self.current_alert = AudibleAlert.none
     self.current_volume = MIN_VOLUME
@@ -130,10 +146,49 @@ class Soundd(QuietMode):
 
     return ret * self.current_volume
 
-  def callback(self, data_out: np.ndarray, frames: int, time, status) -> None:
+  def callback(self, data_out: np.ndarray, frames: int, time_info, status) -> None:
     if status:
       cloudlog.warning(f"soundd stream over/underflow: {status}")
-    data_out[:frames, 0] = self.get_sound_data(frames)
+    start_ns, expires_ns = self._asurada_lease
+    now_ns = time.monotonic_ns()
+    # Informational chimes (engage/disengage...) are mixed in; warning sounds take over alone.
+    sound = self.get_sound_data(frames)
+    if (start_ns and now_ns < expires_ns and int(self.current_alert) not in WARNING_SOUNDS
+        and self._asurada_audio is not None):
+      dac_ns = now_ns + round(max(0.0, time_info.outputBufferDacTime - time_info.currentTime) * 1e9)
+      offset = round((dac_ns - start_ns) * SAMPLE_RATE / 1e9)
+      # Whole blocks only. Cutting each 85 ms block at the lease end left a gap in most
+      # blocks once output latency and data age were counted, which crackled in the car.
+      # The lease still decides per block, and the timeline pads silence after the run.
+      sound *= OP_DUCK
+      sound += audio_slice(self._asurada_audio, offset, frames) * ASURADA_VOLUME
+      sound = soft_limit(sound)
+    data_out[:frames, 0] = sound
+
+  def update_asurada(self, sm, now_ns):
+    if self._asurada_audio is None:
+      return
+    ui_stamp = sm.logMonoTime["uiDebug"]
+    start = sm["uiDebug"].asuradaStartMonoTime
+    drive_state = sm["selfdriveState"]
+    # The UI owns the trigger (S/M + throttle). soundd only re-checks the
+    # conditions that must silence it at once: brake, warnings and stale data.
+    # ACC / MADS state and informational alerts do not matter.
+    services = ("carState", "selfdriveState")
+    state_stamps = [sm.logMonoTime[service] for service in services]
+    states_fresh = all(sm.valid[service] for service in services)
+    allowed = (fresh(now_ns, ui_stamp) and states_fresh
+               and all(fresh(now_ns, stamp) for stamp in state_stamps)
+               and not sm["carState"].brakePressed
+               and not is_warning(drive_state.alertStatus.raw, drive_state.alertSound.raw)
+               and int(self.current_alert) not in WARNING_SOUNDS)
+    if start and not allowed:
+      self._asurada_blocked_start = start
+    if start and allowed and start != self._asurada_blocked_start and now_ns < start + AUDIO_NS:
+      # Checked at 20 Hz; a block may start up to one lease later.
+      self._asurada_lease = start, now_ns + ASURADA_LEASE_NS
+    else:
+      self._asurada_lease = (0, 0)
 
   def update_alert(self, new_alert):
     current_alert_played_once = self.current_alert == AudibleAlert.none or self.current_sound_frame >= len(self.loaded_sounds[self.current_alert])
@@ -180,7 +235,10 @@ class Soundd(QuietMode):
     import sounddevice as sd
     micd.patch_sounddevice(sd)
 
-    sm = messaging.SubMaster(['selfdriveState', 'selfdriveStateSP', 'soundPressure'])
+    services = ['selfdriveState', 'selfdriveStateSP', 'soundPressure']
+    if self._asurada_audio is not None:
+      services += ['uiDebug', 'carState']
+    sm = messaging.SubMaster(services)
 
     with self.get_stream(sd) as stream:
       rk = Ratekeeper(20)
@@ -198,6 +256,7 @@ class Soundd(QuietMode):
             self.current_volume = self.calculate_volume(float(self.spl_filter_weighted.x))
 
         self.get_audible_alert(sm)
+        self.update_asurada(sm, time.monotonic_ns())
 
         # Ramp up immediate warning sound over 4s
         if self.current_alert == AudibleAlert.warningImmediate:

@@ -67,6 +67,10 @@ class MiciMainLayout(Scroller):
     # initialize correct onroad layout
     self._on_body_changed()
 
+  def take_asurada_road_ready(self):
+    ready = self._car_onroad_layout.take_asurada_road_ready()
+    return ready and gui_app.get_active_widget() is self
+
   @property
   def _onroad_layout(self) -> Widget:
     # For scroll_to
