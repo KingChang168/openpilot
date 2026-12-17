@@ -2,7 +2,7 @@ import threading
 import time
 import unittest
 from types import SimpleNamespace
-from typing import Any
+from unittest.mock import Mock
 
 from openpilot.selfdrive.selfdrived.selfdrived import SelfdriveD
 
@@ -18,6 +18,8 @@ class SlowParams:
     return False
 
   def get(self, key, return_default=False):
+    if key == 'ChestnutActive':
+      return None
     assert key == 'LongitudinalPersonality'
     return self.value
 
@@ -37,6 +39,8 @@ class DelayedReadParams(SlowParams):
 
   def get(self, key, return_default=False):
     value = super().get(key, return_default=return_default)
+    if key != 'LongitudinalPersonality':
+      return value
     self.read_started.set()
     assert self.release_read.wait(timeout=3)
     return value
@@ -50,10 +54,10 @@ class DelayedReadParams(SlowParams):
 class TestPersonalityPersistence(unittest.TestCase):
   def test_button_survives_slow_param_write(self):
     params = SlowParams()
-    selfdrive: Any = SelfdriveD.__new__(SelfdriveD)
-    selfdrive.params = params
+    selfdrive = SelfdriveD.__new__(SelfdriveD)
+    selfdrive.params = Mock(wraps=params)
     selfdrive.CP = SimpleNamespace(openpilotLongitudinalControl=True)
-    selfdrive.mads = SimpleNamespace(read_params=lambda: None)
+    selfdrive.mads = Mock()
     selfdrive.personality = 0
     selfdrive.personality_lock = threading.Lock()
     selfdrive.personality_write_event = threading.Event()
@@ -91,8 +95,8 @@ class TestPersonalityPersistence(unittest.TestCase):
 
   def test_read_started_before_button_cannot_revert_it(self):
     params = DelayedReadParams()
-    selfdrive: Any = SelfdriveD.__new__(SelfdriveD)
-    selfdrive.params = params
+    selfdrive = SelfdriveD.__new__(SelfdriveD)
+    selfdrive.params = Mock(wraps=params)
     selfdrive.CP = SimpleNamespace(openpilotLongitudinalControl=True)
     selfdrive.personality = 0
     selfdrive.personality_lock = threading.Lock()
@@ -102,7 +106,7 @@ class TestPersonalityPersistence(unittest.TestCase):
 
     stop = threading.Event()
     read_consumed = threading.Event()
-    selfdrive.mads = SimpleNamespace(read_params=lambda: (read_consumed.set(), stop.set()))
+    selfdrive.mads = Mock(read_params=lambda: (read_consumed.set(), stop.set()))
     reader = threading.Thread(target=selfdrive.params_thread, args=(stop,))
     writer = threading.Thread(target=selfdrive.personality_write_thread, args=(stop,))
     reader.start()

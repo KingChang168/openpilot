@@ -2,7 +2,7 @@ import json
 import os
 from collections.abc import Callable
 
-import pyray as rl
+import raylib_nb as rl
 
 from openpilot.common.basedir import BASEDIR
 from openpilot.selfdrive.ui.mici.widgets.button import BigButton
@@ -45,7 +45,7 @@ def _set_platform(platform_name: str, car_list: dict):
 
 
 class ManualSelectPage(NavScroller):
-  def __init__(self, car_list: dict, on_selected: Callable):
+  def __init__(self, car_list: dict, on_selected: Callable[[], None]):
     super().__init__()
     self._car_list = car_list
     self._on_selected = on_selected

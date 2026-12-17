@@ -2,7 +2,7 @@ import time
 from dataclasses import dataclass
 
 import numpy as np
-import pyray as rl
+import raylib_nb as rl
 
 from openpilot.common.params import Params
 from openpilot.selfdrive.locationd.curvatured import CurvatureDLookup
@@ -118,10 +118,10 @@ class DynamicSteeringLearnerGraph(Widget):
     if not self._display_enabled:
       return
 
-    sm = ui_state.sm
-    if sm.recv_frame["carState"] < ui_state.started_frame or sm.recv_frame["controlsState"] < ui_state.started_frame:
+    if not (ui_state.received_since_started("carState") and ui_state.received_since_started("controlsState")):
       return
 
+    sm = ui_state.sm
     # When curvatured is not running for this car, render a placeholder instead of
     # doing any interpolation work.
     lcp = sm["lateralCurvatureParameters"]

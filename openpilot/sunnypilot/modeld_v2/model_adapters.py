@@ -5,30 +5,25 @@ This file is part of sunnypilot and is licensed under the MIT License.
 See the LICENSE.md file in the root directory for more details.
 """
 import codecs
-import math
 from pathlib import Path
 import pickle
 import numpy as np
 
 from openpilot.common.basedir import BASEDIR
-from openpilot.sunnypilot.modeld_v2.frame_fusion import pack_layout, SPLIT_FRAMES
+from openpilot.sunnypilot.modeld_v2.frame_fusion import host_shapes, pack_layout, SPLIT_FRAMES
 from openpilot.sunnypilot.modeld_v2.helpers import load_model
 from openpilot.sunnypilot.modeld_v2.compile_modeld import (POLICY_INPUTS, derive_frame_skip,
                                                            make_split_input_queues, make_supercombo_input_queues)
 from openpilot.sunnypilot.modeld_v2.stock_dependencies import make_input_queues as stock_make_input_queues, nv12_copy_size
 from openpilot.system.camerad.cameras.nv12_info import get_nv12_info
-from tinygrad.device import Buffer
-from tinygrad.dtype import DType
 from tinygrad.tensor import Tensor
-from tinygrad.uop.ops import UOp
-
-
-def input_view(buffer: Buffer, shape: tuple[int, ...], dtype: DType, offset: int) -> Tensor:
-  view = buffer.view(math.prod(shape) * dtype.itemsize, offset).ensure_allocated()
-  return Tensor(UOp.from_buffer(view, dtype)).reshape(shape)
 
 
 class BaseModelAdapter:
+  frame_copy_size: int
+  numpy_inputs: dict[str, np.ndarray]
+  _vision_input_names: list[str]
+
   def __init__(self, jits, cam_w, cam_h, model_device, queue_device, warp_device, chestnut=False):
     self.jits = jits
     self.DEV = model_device
@@ -46,6 +41,9 @@ class BaseModelAdapter:
     self._blob_cache = {}
     self.nv12_info = get_nv12_info(cam_w, cam_h)
     self.is_native = False
+
+  def commit_state(self) -> None:
+    """Only native models have explicit next-state buffers."""
 
   def _init_common(self):
     self._desire_key = next((key for key in getattr(self, 'numpy_inputs', {}) if key.startswith('desire')), 'desire')
@@ -174,7 +172,7 @@ class NativeTinygradAdapter(BaseModelAdapter):
 
     self.input_queues = {name: Tensor(np.zeros(shape, dtype=dtype), device=self.model_device).realize()
                          for name, (shape, dtype) in self.input_shapes.items() if name in self.state_pairs}
-    shapes = {name: shape for name, (shape, _) in self.input_shapes.items() if name not in self.state_pairs and name != 'new_img'}
+    shapes = host_shapes({name: shape for name, (shape, _) in self.input_shapes.items()}, self.state_pairs)
     offsets, packed = pack_layout(shapes, 0 if self.split else self.warp_frame_size)
     self.packed_input = np.zeros(packed, dtype=np.uint8)
     self.host = Tensor(self.packed_input, device='NPY')
@@ -182,10 +180,8 @@ class NativeTinygradAdapter(BaseModelAdapter):
                          for name, shape in ({'tfm': (2, 3, 3)} | shapes).items()}
     self.frames = self.packed_input[offsets['frames']:].reshape(2, -1)
 
+    # Keep next_state_* separate: the model may still be reading the current queue while writing the next one.
     self.outputs = {name: Tensor(np.zeros(shape, dtype=dtype), device=device).realize() for name, (shape, dtype, device) in self.jits['output_specs'].items()}
-    for name, next_name in self.state_pairs.items():
-      state = self.input_queues[name]
-      self.outputs[next_name] = input_view(state._buffer(), state.shape, state.dtype, 0)
 
   def copy_frames(self, bufs):
     for i, key in enumerate(self._vision_input_names):
@@ -202,6 +198,10 @@ class NativeTinygradAdapter(BaseModelAdapter):
         if (key, ptr) not in self._blob_cache:
           self._blob_cache[(key, ptr)] = Tensor.from_blob(ptr, (self.warp_frame_size,), dtype='uint8', device=self.model_device)
         self.frame_inputs[name] = self._blob_cache[(key, ptr)]
+
+  def commit_state(self) -> None:
+    for name, next_name in self.state_pairs.items():
+      self.input_queues[name], self.outputs[next_name] = self.outputs[next_name], self.input_queues[name]
 
   def reset_warmup_buffers(self) -> None:
     self.packed_input[:] = 0

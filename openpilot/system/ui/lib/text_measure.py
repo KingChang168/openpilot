@@ -1,4 +1,4 @@
-import pyray as rl
+import raylib_nb as rl
 from openpilot.system.ui.lib.application import font_fallback, text_size_scale
 
 _cache: dict[int, rl.Vector2] = {}

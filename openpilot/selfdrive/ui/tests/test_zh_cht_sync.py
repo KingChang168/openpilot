@@ -28,14 +28,15 @@ class TestTraditionalChineseSync(unittest.TestCase):
   def test_c4_confirmation_and_onboarding_labels_translated(self):
     translations = {**lang.C4_ZH_CHT_TRANSLATIONS, **self.translations}
     layout_dir = ROOT / 'openpilot/selfdrive/ui/mici/layouts'
-    for relative in ('onboarding.py', 'settings/developer.py', 'settings/toggles.py'):
+    for relative in ('onboarding.py', 'settings/developer.py', 'settings/driving.py'):
       tree = ast.parse((layout_dir / relative).read_text(encoding='utf-8'))
       for node in ast.walk(tree):
         if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
           continue
-        if node.func.id not in ('BigButton', 'GreyBigButton', 'BigConfirmationCircleButton'):
+        if node.func.id not in ('BigButton', 'GreyBigButton', 'BigConfirmationCircleButton', 'BigPillButton', 'BigParamControl', 'BigMultiParamToggle'):
           continue
-        for arg in node.args[:2]:
+        label_count = 1 if node.func.id in ('BigParamControl', 'BigMultiParamToggle') else 2
+        for arg in node.args[:label_count]:
           if isinstance(arg, ast.Constant) and isinstance(arg.value, str) and arg.value:
             assert translations.get(arg.value), (relative, node.lineno, arg.value)
 
