@@ -3286,7 +3286,7 @@ msgstr "左"
 
 #: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "looking for driver"
-msgstr "正在尋找駕駛"
+msgstr "正在偵測駕駛"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/device.py
 msgid "m"
