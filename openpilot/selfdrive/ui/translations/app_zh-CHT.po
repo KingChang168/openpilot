@@ -3706,3 +3706,23 @@ msgstr "將使用 {} 執行駕駛。若行車中發生錯誤，本次行車將�
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"
 msgstr "✓ 已訂閱"
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Standard is recommended. Aggressive follows closer, with firmer gas and braking. Relaxed follows at the same distance as Standard, with gentler acceleration. On supported cars, you can cycle through these personalities with your steering wheel distance button."
+msgstr "建議使用標準模式。積極：跟車較近，加減速較強。舒適：跟車距離與標準相同，加速較平順。支援的車款可用方向盤車距鍵切換。"
+
+#: openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/brands/toyota.py
+msgid "Blind spot status was not detected on this vehicle. If it has blind spot monitors, turn this on to use them."
+msgstr "未偵測到此車的盲點狀態。若車輛配有盲點監測器，可啟用此功能。"
+
+#: openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/brands/toyota.py
+msgid "This vehicle already reports blind spot status. Not needed."
+msgstr "此車已回報盲點狀態，無須啟用。"
+
+#: openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/brands/toyota.py
+msgid "sunnypilot will read blind spot status directly from the blind spot sensors, for vehicles that don't report it otherwise. Works above 7 mph (11 km/h). This is an alpha feature. Use at your own risk."
+msgstr "若車輛未回報盲點狀態，sunnypilot 將直接讀取盲點感測器。車速超過 11 km/h（7 mph）時生效。此為 Alpha 功能，請自行評估風險。"
+
+#: openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/brands/toyota.py
+msgid "Enhanced Blind Spot Monitoring (Alpha)"
+msgstr "強化盲點監測（Alpha）"
