@@ -2,7 +2,7 @@ import time
 from dataclasses import dataclass
 
 import numpy as np
-import pyray as rl
+import raylib_nb as rl
 
 from openpilot.common.params import Params
 from openpilot.selfdrive.locationd.curvatured import CurvatureDLookup
@@ -111,10 +111,10 @@ class DynamicSteeringLearnerGraphMici(Widget):
     if ui_state.status in (UIStatus.DISENGAGED, UIStatus.LONG_ONLY):
       return
 
-    sm = ui_state.sm
-    if sm.recv_frame["carState"] < ui_state.started_frame or sm.recv_frame["controlsState"] < ui_state.started_frame:
+    if not (ui_state.received_since_started("carState") and ui_state.received_since_started("controlsState")):
       return
 
+    sm = ui_state.sm
     zero_line_y = rect.y + rect.height * CONFIG.zero_line_screen_y_frac
     graph_rect = rl.Rectangle(
       rect.x + rect.width - CONFIG.right_margin - CONFIG.width,

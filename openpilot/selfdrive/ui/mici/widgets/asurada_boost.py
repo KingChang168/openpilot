@@ -4,7 +4,8 @@ import math
 import re
 import time
 
-import pyray as rl
+import numpy as np
+import raylib_nb as rl
 
 
 WIDTH = 536
@@ -358,13 +359,8 @@ def _blend(low, high, level):
 
 
 def _draw_triangles(vertices, color):
-  # Use the raylib batch directly. The caller owns the frame.
-  rl.rl_check_render_batch_limit(len(vertices))
-  rl.rl_begin(rl.RL_TRIANGLES)
-  rl.rl_color4ub(color.r, color.g, color.b, color.a)
-  for x, y in vertices:
-    rl.rl_vertex2f(x, y)
-  rl.rl_end()
+  rgba = color.r | color.g << 8 | color.b << 16 | color.a << 24
+  rl.cpu.triangles(vertices, np.full(len(vertices), rgba, dtype=np.uint32), rl.cpu.TRIANGLE_LIST)
 
 
 class AsuradaBoost:
@@ -377,17 +373,17 @@ class AsuradaBoost:
       points = [(round(x, 4), round(y, 4)) for x, y in segment]
       fill = _triangulate([points])
       stroke = _triangulate([_offset_polygon(points, 0.5), _offset_polygon(points, -0.5)])
-      self._bar.append((fill, stroke))
-    self._brackets = tuple(
+      self._bar.append((np.asarray(fill, np.float32), np.asarray(stroke, np.float32)))
+    self._brackets = np.array([
       _countdown_transform(x, y) for contour in _path_contours(BRACKET_PATH)
       for x, y in _round_stroke(contour, 3.5)
-    )
+    ], np.float32)
     self._digits = tuple(
-      tuple(_digit_geometry(index, path) for path in DIGIT_PATHS) for index in range(2)
+      tuple(np.asarray(_digit_geometry(index, path), np.float32) for path in DIGIT_PATHS) for index in range(2)
     )
-    self._boost = tuple(
+    self._boost = np.array([
       vertex for index, path in enumerate(BOOST_PATHS) for vertex in _boost_geometry(index, path)
-    )
+    ], np.float32)
     self._background = _color(BACKGROUND)
     self._active = _color(ACTIVE_RED)
     self._inactive = _color(INACTIVE_RED)
@@ -427,6 +423,7 @@ class AsuradaBoost:
 
   def _draw(self, lit, number, boost_color, level):
     rl.draw_rectangle(0, 0, WIDTH, HEIGHT, self._background)
+    rl.cpu.target_raylib()
     bar_color = _blend(self._inactive, self._active, level)
     for i, (fill, stroke) in enumerate(self._bar):
       _draw_triangles(fill, bar_color if i >= SEGMENT_COUNT - lit else self._inactive)

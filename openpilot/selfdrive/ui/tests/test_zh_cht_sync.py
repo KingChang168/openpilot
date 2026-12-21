@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 from unittest.mock import patch
 
-from openpilot.selfdrive.ui.translations.potools import parse_po, extract_offroad_strings
+from openpilot.selfdrive.ui.translations.potools import _static_string, parse_po, extract_offroad_strings
 from openpilot.system.ui.lib import multilang as lang
 
 
@@ -25,19 +25,38 @@ class TestTraditionalChineseSync(unittest.TestCase):
     assert all(count == 1 for count in Counter(e.msgid for e in self.entries).values())
     assert all(e.msgstr or e.msgstr_plural for e in self.entries)
 
-  def test_c4_confirmation_and_onboarding_labels_translated(self):
+  def test_c4_settings_and_onboarding_labels_translated(self):
     translations = {**lang.C4_ZH_CHT_TRANSLATIONS, **self.translations}
-    layout_dir = ROOT / 'openpilot/selfdrive/ui/mici/layouts'
-    for relative in ('onboarding.py', 'settings/developer.py', 'settings/toggles.py'):
-      tree = ast.parse((layout_dir / relative).read_text(encoding='utf-8'))
+
+    def check_label(arg):
+      if isinstance(arg, ast.IfExp):
+        check_label(arg.body)
+        check_label(arg.orelse)
+      elif isinstance(arg, ast.BoolOp) and isinstance(arg.op, ast.Or):
+        check_label(arg.values[-1])
+      elif (text := _static_string(arg)) and text not in ('prime', 'prime lite', 'connect.comma.ai'):
+        assert translations.get(text), (relative, arg.lineno, text)
+
+    ui = ROOT / 'openpilot/selfdrive/ui'
+    for relative in ('mici/layouts/onboarding.py', 'mici/layouts/settings/developer.py', 'mici/layouts/settings/driving.py',
+                     'mici/layouts/settings/device/device_layout.py', 'mici/layouts/settings/device/prime.py',
+                     'mici/layouts/settings/network/__init__.py', 'mici/layouts/settings/network/wifi_ui.py',
+                     'mici/onroad/augmented_road_view.py', 'sunnypilot/mici/layouts/onboarding.py', 'sunnypilot/mici/layouts/sunnylink.py'):
+      tree = ast.parse((ui / relative).read_text(encoding='utf-8'))
       for node in ast.walk(tree):
-        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
+        if not isinstance(node, ast.Call):
           continue
-        if node.func.id not in ('BigButton', 'GreyBigButton', 'BigConfirmationCircleButton'):
-          continue
-        for arg in node.args[:2]:
-          if isinstance(arg, ast.Constant) and isinstance(arg.value, str) and arg.value:
-            assert translations.get(arg.value), (relative, node.lineno, arg.value)
+        for kw in node.keywords:
+          if kw.arg in ('title', 'description'):
+            check_label(kw.value)
+        if isinstance(node.func, ast.Attribute) and node.func.attr in ('set_text', 'set_value'):
+          for arg in node.args[:1]:
+            check_label(arg)
+        if isinstance(node.func, ast.Name) and node.func.id in ('BigButton', 'GreyBigButton', 'BigConfirmationCircleButton', 'BigPillButton',
+                                                               'BigParamControl', 'BigMultiParamToggle', 'UnifiedLabel'):
+          label_count = 1 if node.func.id in ('BigParamControl', 'BigMultiParamToggle', 'UnifiedLabel') else 2
+          for arg in node.args[:label_count]:
+            check_label(arg)
 
   def test_c4_compatibility_table_has_no_duplicate_keys(self):
     tree = ast.parse((ROOT / 'openpilot/system/ui/lib/multilang.py').read_text(encoding='utf-8'))
@@ -53,6 +72,7 @@ class TestTraditionalChineseSync(unittest.TestCase):
                  'refresh models', 'clear cache', 'fetching...', 'clearing...', 'ready'):
       assert translations.get(text) and translations[text] != text, text
     assert translations['active model'] == '目前模型'
+    assert translations['looking for driver'] == '正在偵測駕駛'
 
   def test_placeholders_preserved(self):
     def placeholders(text):

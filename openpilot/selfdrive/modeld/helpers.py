@@ -69,6 +69,4 @@ def load_driving_models(make_model, use_chestnut: bool, timeout: float, params):
 
 
 def chestnut_compiled() -> bool:
-  path = modeld_pkl_path(chestnut=True)
-  return path.is_file() and all(
-    (MODELS_DIR / f'big_driving_warp_{size}_tinygrad.pkl').is_file() for size in ('1344x760', '1928x1208'))
+  return False
