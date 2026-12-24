@@ -10,6 +10,7 @@ venv/
 .overlay_init
 .overlay_consistent
 .sconsign.dblite
+.build_stamp*
 a.out
 .hypothesis
 .cache/

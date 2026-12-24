@@ -455,6 +455,7 @@ class ModelManagerSP:
       else:
         self.selected_bundle = None
       finally:
+        self.model_fetcher.forget_parsed()  # the download wrote its progress into the bundle
         self._release_download_ref()
 
   def main_thread(self) -> None:

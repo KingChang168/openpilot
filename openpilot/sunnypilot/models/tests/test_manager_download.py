@@ -168,6 +168,7 @@ class ManagerDownloadTestBase(OpenpilotTestCase):
     self.reported_resuming: list[bool] = []
 
     self.manager = ModelManagerSP.__new__(ModelManagerSP)
+    self.manager.model_fetcher = mock.MagicMock()
     self.params = self.manager.params = mock.MagicMock()
     self.params.get.return_value = b'0'  # not cancelled
     self.manager._download_ref = b'0'
@@ -639,6 +640,40 @@ class TestModelFetcher(OpenpilotTestCase):
       second = fetcher.get_bundles_for_source("qcom")
     fetch.assert_called_once_with("qcom")
     assert [bundle.ref for bundle in first] == [bundle.ref for bundle in second] == ["bbb"]
+
+  def test_unchanged_cache_is_parsed_once(self):
+    manifest = {"bundles": [manifest_bundle("small", "aaa")]}
+    params = manifest_params(manifest)
+    params.get.side_effect = lambda key: json.loads(json.dumps(manifest)) if key == "ModelManager_ModelsCache" else int(time.monotonic() * 1e9)
+    fetcher = ModelFetcher(params)
+    with mock.patch.object(fetcher.model_parser, "parse_models", wraps=fetcher.model_parser.parse_models) as parse:
+      for _ in range(3):
+        bundles = fetcher.get_bundles_for_source("qcom")
+      assert parse.call_count == 1
+
+      # a changed list is picked up right away
+      manifest["bundles"].append(manifest_bundle("small2", "ddd"))
+      assert [bundle.ref for bundle in fetcher.get_bundles_for_source("qcom")] == ["aaa", "ddd"]
+
+      # a download changes the bundle, later lists must not show its progress
+      bundles = fetcher.get_bundles_for_source("qcom")
+      bundles[0].status = custom.ModelManagerSP.DownloadStatus.downloaded
+      fetcher.forget_parsed()
+      assert fetcher.get_bundles_for_source("qcom")[0].status == custom.ModelManagerSP.DownloadStatus.notDownloading
+
+  def test_offline_uses_expired_cache_and_waits_before_retrying(self):
+    params = manifest_params({"bundles": [manifest_bundle("small", "aaa")]})
+    values = {"ModelManager_ModelsCache": {"bundles": [manifest_bundle("small", "aaa")]}, "ModelManager_LastSyncTime": 0}
+    params.get.side_effect = values.get
+    fetcher = ModelFetcher(params)
+    with mock.patch.object(fetcher, "_fetch_and_cache_models", return_value=None) as fetch, \
+         mock.patch("openpilot.sunnypilot.models.fetcher.time.monotonic", return_value=100.) as clock:
+      for _ in range(3):
+        assert [bundle.ref for bundle in fetcher.get_bundles_for_source("qcom")] == ["aaa"]
+      assert fetch.call_count == 1
+      clock.return_value += ModelFetcher.RETRY_INTERVAL
+      fetcher.get_bundles_for_source("qcom")
+      assert fetch.call_count == 2
 
 
 def ref_of(bundle) -> str | None:
