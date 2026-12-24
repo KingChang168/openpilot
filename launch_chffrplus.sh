@@ -25,6 +25,18 @@ function agnos_init {
   fi
 }
 
+function read_ahead {
+  # The first start after boot spends over a second waiting for storage, one file at a time, while most cores are idle.
+  # Read what manager and the UI load into the page cache meanwhile. Missing files don't matter.
+  local site=/usr/local/venv/lib/python3.12/site-packages
+  {
+    find openpilot/selfdrive/assets/fonts -type f -print0
+    find openpilot/{cereal,common,selfdrive/ui,selfdrive/assets/icons_mici,sunnypilot,system} msgq_repo/msgq \
+         "$site"/{_cffi_backend*,bcrypt,capnp,certifi,charset_normalizer,cryptography,jwt,numpy,pyzmq.libs,raylib*,requests,setproctitle,urllib3,zmq,zstandard} \
+         /usr/lib/python3.12 -type f -size -8M \( -name "*.pyc" -o -name "*.so*" -o -name "*.png" -o -name "*.capnp" -o -name "*.po" \) -print0
+  } 2> /dev/null | xargs -0 -P4 -n64 cat > /dev/null 2>&1
+}
+
 function launch {
   # Remove orphaned git lock if it exists on boot
   [ -f "$DIR/.git/index.lock" ] && rm -f "$DIR/.git/index.lock"
@@ -79,6 +91,7 @@ function launch {
 
   # hardware specific init
   if [ -f /AGNOS ]; then
+    read_ahead &
     agnos_init
   fi
 
