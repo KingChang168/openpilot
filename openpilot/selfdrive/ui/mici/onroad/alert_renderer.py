@@ -1,3 +1,4 @@
+import functools
 import time
 from collections.abc import Callable
 from enum import StrEnum
@@ -10,7 +11,7 @@ from openpilot.selfdrive.ui.onroad.alert_renderer import Alert, get_alert
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.common.filter_simple import BounceFilter, FirstOrderFilter
 from openpilot.system.ui.lib.application import gui_app, FontWeight, TextAlignment
-from openpilot.system.ui.lib.multilang import tr
+from openpilot.system.ui.lib.multilang import multilang, tr, tr_noop, translate_template
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.label import UnifiedLabel
@@ -56,8 +57,37 @@ class AlertLayout(NamedTuple):
   icon: IconLayout | None
 
 
+# Alerts that selfdrived formats before they reach the UI
+ALERT_TEMPLATES = (
+  tr_noop("Drive above %1 to engage"),
+  tr_noop("Steer Assist Unavailable Below %1"),
+  tr_noop("Calibrating: %1%"),
+  tr_noop("Recalibrating: %1%"),
+  tr_noop("Drive Above %1"),
+  tr_noop("%1 minute Left"),
+  tr_noop("%1 minutes Left"),
+  tr_noop("%1% full"),
+  tr_noop("%1% used"),
+  tr_noop("%1% frames dropped"),
+  tr_noop("Speed Error: %1 m/s"),
+  tr_noop("Remount Device (Pitch: %1°, Yaw: %2°)"),
+  tr_noop("Angle offset too high (Offset: %1°)"),
+  tr_noop("Steering rack geometry may be off (Ratio: %1)"),
+  tr_noop("Check tires, pressure, or alignment (Factor: %1)"),
+  tr_noop("Gas: %1%, Steer: %2%"),
+  tr_noop("Driving Personality: %1"),
+  tr_noop("Adjusting to %1 speed limit"),
+  tr_noop("Speed Limit Assist: set to %1 to engage"),
+)
+
+
+@functools.lru_cache(maxsize=32)
+def _translate_alert(text: str, language: str) -> str:
+  return translate_template(text, ALERT_TEMPLATES)
+
+
 def _display_alert_text(text: str) -> str:
-  translated = tr(text)
+  translated = _translate_alert(text, multilang.language)
   # Keep the original English styling, but preserve casing in translations (e.g. D 檔).
   return text.lower() if translated == text else translated
 
@@ -272,11 +302,20 @@ class AlertRenderer(Widget, SpeedLimitAlertRenderer):
       font_size -= 10
 
     # keep one-line titles on one line next to the confidence ball
-    if '\n' not in alert_text1 and ' ' in alert_text1:
+    if '\n' not in alert_text1 and (' ' in alert_text1 or not alert_text1.isascii()):
       font = gui_app.font(FontWeight.DISPLAY)
-      while font_size > ALERT_TITLE_MIN_FONT and \
-            measure_text_cached(font, alert_text1, font_size, font_size * ALERT_TITLE_LETTER_SPACING).x > alert_layout.text_rect.width:
+      full_font_size = font_size
+
+      def too_wide() -> bool:
+        return measure_text_cached(font, alert_text1, font_size, font_size * ALERT_TITLE_LETTER_SPACING).x > alert_layout.text_rect.width
+
+      while font_size > ALERT_TITLE_MIN_FONT and too_wide():
         font_size -= 2
+      if ' ' not in alert_text1 and too_wide():
+        # Chinese has no spaces to wrap at: go back to the full size and split the title evenly
+        font_size = full_font_size
+        half = (len(alert_text1) + 1) // 2
+        alert_text1 = f"{alert_text1[:half]}\n{alert_text1[half:]}"
 
     color = rl.Color(255, 255, 255, int(255 * 0.9 * self._alpha_filter.x))
 

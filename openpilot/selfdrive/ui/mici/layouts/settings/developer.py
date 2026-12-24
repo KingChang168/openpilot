@@ -91,7 +91,7 @@ class DeveloperLayoutMici(NavScroller):
                                               description=tr_noop("Show touch locations and the UI frame rate."))
 
     self._asurada_toggle = BigParamControl("ASURADA BOOST", "AsuradaBoostEnabled",
-                                           description=tr_noop("Caddy: floor it (90%), or shift into S/M with at least 60% throttle, " +
+                                           description=tr_noop("Caddy: floor it (90%), or shift into S/M with at least 80% throttle, " +
                                                                "to charge up and start the BOOST countdown. Brake or lifting off ends it."))
     self._scroller.add_widgets([
       self._adb_toggle,

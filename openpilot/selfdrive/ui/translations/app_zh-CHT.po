@@ -24,6 +24,34 @@ msgstr " 您的裝置朝向 {:.1f}° {} 與 {:.1f}° {}。"
 msgid "%"
 msgstr "%"
 
+#: openpilot/system/ui/lib/multilang.py
+msgid "%1 hour"
+msgstr "%1 小時"
+
+#: openpilot/system/ui/lib/multilang.py
+msgid "%1 hours"
+msgstr "%1 小時"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "%1 minute Left"
+msgstr "還剩 %1 分鐘"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "%1 minutes Left"
+msgstr "還剩 %1 分鐘"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "%1% frames dropped"
+msgstr "掉幀 %1%"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "%1% full"
+msgstr "已使用 %1%"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "%1% used"
+msgstr "已使用 %1%"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/sunnylink.py
 msgid "(Only for highest tiers, and does NOT bring ANY benefit to you yet. We are just testing data volume.)"
 msgstr "（僅適用於最高贊助層級，目前尚無實際效益，僅用於測試資料傳輸量。）"
@@ -67,6 +95,10 @@ msgstr "五指"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "5G"
 msgstr "5G"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "<b>Unsupported branch detected</b> - The current version of <b><u>%1</u></b> branch is no longer supported on the comma three. Please go to <b>[Device > Software]</b> and install a supported branch with <b><u>-tici</u></b> in the branch name for the comma three."
+msgstr "<b>偵測到不支援的分支</b>。comma three 已不再支援目前版本的 <b><u>%1</u></b> 分支。請前往 <b>[裝置 > 軟體]</b>，安裝名稱含有 <b><u>-tici</u></b> 的支援分支。"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "<b>WARNING: sunnypilot longitudinal control is in alpha for this car and may disable Automatic Emergency Braking (AEB).</b><br><br>On this car, sunnypilot defaults to the car's built-in ACC instead of sunnypilot's longitudinal control. Enable this to switch to sunnypilot longitudinal control. Enabling Experimental mode is recommended when enabling sunnypilot longitudinal control alpha. Changing this setting will restart sunnypilot if the car is powered on."
@@ -112,6 +144,12 @@ msgstr "ADB（Android Debug Bridge）可透過 USB 或網路連線至裝置。�
 msgid "ADD"
 msgstr "新增"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "AEB: Risk of Collision"
+msgstr ""
+"自動煞車\n"
+"碰撞危險"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/trips.py
 msgid "ALL TIME"
 msgstr "全部期間"
@@ -119,6 +157,10 @@ msgstr "全部期間"
 #: openpilot/system/ui/widgets/network.py
 msgid "APN Setting"
 msgstr "APN 設定"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Abnormal tire stiffness"
+msgstr "輪胎剛性異常"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Access the device remotely using your SSH keys."
@@ -131,6 +173,12 @@ msgstr "確認已了解過度作動風險"
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/models.py
 msgid "Actuator Delay:"
 msgstr "致動器延遲："
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Adaptive Cruise Disabled"
+msgstr ""
+"主動巡航\n"
+"未啟用"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/models.py
 #: openpilot/selfdrive/ui/sunnypilot/mici/layouts/models.py
@@ -156,6 +204,12 @@ msgstr "調整速度上限"
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/models.py
 msgid "Adjust the software delay when Live Learning Steer Delay is toggled off. The default software delay value is 0.2"
 msgstr "關閉「即時學習轉向延遲」時，可在此調整軟體延遲。預設值為 0.2。"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "Adjusting to %1 speed limit"
+msgstr ""
+"調整至速限\n"
+"%1"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Advanced"
@@ -204,6 +258,12 @@ msgstr "持續啟用駕駛監控"
 #: openpilot/system/ui/tici_updater.py
 msgid "An operating system update is required. Connect your device to Wi-Fi for the fastest update experience. The download size is approximately 1GB."
 msgstr "需要更新作業系統。請將裝置連上 Wi-Fi，以加快更新速度。下載大小約為 1 GB。"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "Angle offset too high (Offset: %1°)"
+msgstr ""
+"角度偏移\n"
+"過大 %1°"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/display.py
 msgid "Apply a custom timeout for settings UI.<br>This is the time after which settings UI closes automatically if user is not interacting with the screen."
@@ -279,11 +339,15 @@ msgstr "自動變換車道：偵測到盲點時延後"
 
 #: openpilot/sunnypilot/selfdrive/selfdrived/events.py
 msgid "Auto adjusting to last speed limit"
-msgstr "自動調整至\n上次速限"
+msgstr ""
+"自動調整至\n"
+"上次速限"
 
 #: openpilot/sunnypilot/selfdrive/selfdrived/events.py
 msgid "Auto adjusting to speed limit"
-msgstr "自動調整至\n速限"
+msgstr ""
+"自動調整至\n"
+"速限"
 
 #: openpilot/sunnypilot/selfdrive/selfdrived/events.py
 msgid "Automatic Lane Centering is OFF"
@@ -292,6 +356,10 @@ msgstr "置中已關閉"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Avoid construction barriers, cones, or pedestrians."
 msgstr "避開施工護欄、交通錐或行人。"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "BRAKE!"
+msgstr "請踩煞車！"
 
 #: openpilot/selfdrive/ui/layouts/onboarding.py
 #: openpilot/selfdrive/ui/layouts/training_guide.py
@@ -323,6 +391,12 @@ msgstr "備份設定"
 msgid "Battery Shutdown"
 msgstr "低電量關機"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Be ready to take over at any time"
+msgstr ""
+"請隨時\n"
+"準備接手"
+
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Become a comma prime member at connect.comma.ai"
 msgstr "前往 connect.comma.ai 成為 comma prime 會員"
@@ -342,6 +416,18 @@ msgstr "開始教學"
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/models.py
 msgid "Big Model"
 msgstr "大模型"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Big Model Failed"
+msgstr "大模型失敗"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Big Model Failed "
+msgstr "大模型失敗"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Big Model Loading"
+msgstr "大模型載入中"
 
 #: openpilot/sunnypilot/selfdrive/selfdrived/events.py
 msgid "Big Model Ready"
@@ -367,6 +453,10 @@ msgstr "Blendful 已關閉"
 msgid "Blendful ON"
 msgstr "Blendful 已開啟"
 
+#: openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/brands/toyota.py
+msgid "Blind spot status was not detected on this vehicle. If it has blind spot monitors, turn this on to use them."
+msgstr "未偵測到此車的盲點狀態。若車輛配有盲點監測器，可啟用此功能。"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/steering_sub_layouts/lane_change_settings.py
 msgid "Block Lane Change: Road Edge Detection"
 msgstr "阻擋變換車道：道路邊緣偵測"
@@ -374,6 +464,10 @@ msgstr "阻擋變換車道：道路邊緣偵測"
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/steering_sub_layouts/lane_change_settings.py
 msgid "Blocks the lane change if the model sees a road edge on your signaled side."
 msgstr "若模型偵測到打方向燈一側有道路邊緣，將阻擋變換車道。"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Bookmark Saved"
+msgstr "已儲存書籤"
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Bookmark connect.comma.ai to your home screen to use it like an app"
@@ -386,6 +480,26 @@ msgstr "在你踩煞車或按車上的取消鍵之前，openpilot 會控制轉�
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/visuals.py
 msgid "Bottom"
 msgstr "底部"
+
+#: openpilot/sunnypilot/selfdrive/selfdrived/events.py
+msgid "Brake Hold Active"
+msgstr "自動駐車中"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "CAN Bus Disconnected"
+msgstr "CAN 連線中斷"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "CAN Bus Disconnected: Check Connections"
+msgstr ""
+"CAN 斷線\n"
+"請檢查接頭"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "CAN Bus Disconnected: Likely Faulty Cable"
+msgstr ""
+"CAN 斷線\n"
+"請檢查線材"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/device.py
@@ -415,8 +529,56 @@ msgid "CONNECTING..."
 msgstr "連線中…"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
-msgid "Caddy: floor it (90%), or shift into S/M with at least 60% throttle, to charge up and start the BOOST countdown. Brake or lifting off ends it."
-msgstr "Caddy：油門達 90%，或切入 S／M 檔時油門達 60%，即可蓄力並啟動 BOOST 倒數。踩煞車或鬆開油門即結束。"
+msgid "Caddy: floor it (90%), or shift into S/M with at least 80% throttle, to charge up and start the BOOST countdown. Brake or lifting off ends it."
+msgstr "Caddy：油門達 90%，或切入 S／M 檔時油門達 80%，即可啟動 BOOST 倒數。踩煞車或鬆開油門即結束。"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Calibrating"
+msgstr "校正中"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "Calibrating: %1%"
+msgstr ""
+"校正中\n"
+"%1%"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Calibration Incomplete"
+msgstr "校正尚未完成"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Calibration Invalid"
+msgstr "校正無效"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Calibration Invalid: Remount Device & Recalibrate"
+msgstr ""
+"校正無效\n"
+"請重裝校正"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Calibration in Progress"
+msgstr "正在校正"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Camera Frame Rate Low"
+msgstr "鏡頭幀率過低"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Camera Frame Rate Low: Reboot Your Device"
+msgstr ""
+"鏡頭幀率低\n"
+"請重啟裝置"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Camera Malfunction"
+msgstr "鏡頭故障"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Camera Malfunction: Reboot Your Device"
+msgstr ""
+"鏡頭故障\n"
+"請重啟裝置"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/models.py
 #: openpilot/system/ui/tici_reset.py
@@ -431,9 +593,17 @@ msgstr "取消"
 msgid "Cancel Download"
 msgstr "取消下載"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Cancel Pressed"
+msgstr "已按取消鍵"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/models.py
 msgid "Cancel Verification"
 msgstr "取消驗證"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Car Detected in Blindspot"
+msgstr "盲點有車"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/cruise_sub_layouts/speed_limit_policy.py
 msgid "Car First"
@@ -442,6 +612,10 @@ msgstr "車輛資料優先"
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/cruise_sub_layouts/speed_limit_policy.py
 msgid "Car First: Use Speed Limit data from Car if available, else use from OpenStreetMaps"
 msgstr "車輛資料優先：若車輛可提供速限資料則優先使用，否則使用 OpenStreetMap。"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Car Not Ready"
+msgstr "車輛未就緒"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/cruise_sub_layouts/speed_limit_policy.py
 msgid "Car Only"
@@ -452,8 +626,16 @@ msgid "Car Only: Use Speed Limit data only from Car"
 msgstr "僅使用車輛資料：只使用車輛提供的速限資料。"
 
 #: openpilot/selfdrive/selfdrived/events.py
+msgid "Car Unrecognized"
+msgstr "無法辨識車輛"
+
+#: openpilot/selfdrive/selfdrived/events.py
 msgid "Car in Blindspot"
 msgstr "盲點有車"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Car not recognized. sunnypilot was unable to identify your car. It's either unsupported or its ECUs are not recognized. Please select your vehicle manually at https://www.sunnylink.ai/. Need help? Visit https://community.sunnypilot.ai/"
+msgstr "無法辨識車輛。可能是車款不支援，或無法識別其 ECU。請至 https://www.sunnylink.ai/ 手動選擇車款。需要協助請前往 https://community.sunnypilot.ai/"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Cellular Metered"
@@ -479,6 +661,12 @@ msgstr "如果車輛已開機，變更此設定將重新啟動 openpilot。"
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Changing this setting will restart sunnypilot if the car is powered on."
 msgstr "若車輛已啟動，變更此設定會重新啟動 sunnypilot。"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "Check tires, pressure, or alignment (Factor: %1)"
+msgstr ""
+"請檢查輪胎\n"
+"與定位 %1"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/update_progress.py
 msgid "Checking update"
@@ -564,6 +752,10 @@ msgstr "綜合"
 msgid "Combined: Use combined Speed Limit data from Car & OpenStreetMaps"
 msgstr "綜合：合併使用車輛與 OpenStreetMap 的速限資料。"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Communication Issue Between Processes"
+msgstr "程式間通訊異常"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/device.py
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/platform_selector.py
 #: openpilot/system/ui/tici_reset.py
@@ -586,9 +778,27 @@ msgstr "接上穩定的 USB-C 電源及 Wi-Fi。"
 msgid "Connect to Wi-Fi"
 msgstr "連線至 Wi-Fi"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Connect to the internet. sunnypilot won't automatically start until it connects to the internet to check for updates."
+msgstr "請連上網路。sunnypilot 需連網檢查更新後，才會自動啟動。"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Contact comma.ai/support"
+msgstr "請洽 comma.ai/support"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Control the car with a joystick for debugging."
 msgstr "使用搖桿控制車輛以進行偵錯。"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Controls Mismatch"
+msgstr "控制狀態不符"
+
+#: openpilot/sunnypilot/selfdrive/selfdrived/events.py
+msgid "Controls Mismatch: Lateral"
+msgstr ""
+"橫向控制\n"
+"狀態不符"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/device.py
 msgid "Controls state of the device after boot/sleep."
@@ -605,6 +815,30 @@ msgstr "國家／地區"
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/settings.py
 msgid "Cruise"
 msgstr "巡航"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Cruise Canceled"
+msgstr "巡航已取消"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Cruise Fault: Restart the Car"
+msgstr ""
+"巡航故障\n"
+"請重啟車輛"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Cruise Fault: Restart the car to engage"
+msgstr ""
+"巡航故障\n"
+"請重啟車輛"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Cruise Is Off"
+msgstr "巡航已關閉"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Cruise was on at startup"
+msgstr "啟動時巡航已開啟"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Current Version"
@@ -642,9 +876,33 @@ msgstr "刪除"
 msgid "DISABLED"
 msgstr "停用"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "DISENGAGE IMMEDIATELY"
+msgstr "請立即解除"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "DOWNLOAD"
 msgstr "下載"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Dashcam Mode"
+msgstr "行車紀錄模式"
+
+#: openpilot/selfdrive/selfdrived/events_ic.py
+msgid "Dashcam Mode - Radar Deactivation Failed"
+msgstr ""
+"雷達未停用\n"
+"僅能錄影"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Dashcam mode"
+msgstr "行車紀錄模式"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Dashcam mode for unsupported car"
+msgstr ""
+"車款不支援\n"
+"僅能錄影"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/osm.py
 msgid "Database Update"
@@ -696,9 +954,27 @@ msgstr "開發者介面"
 msgid "Device"
 msgstr "裝置"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Device Remount Detected: Recalibrating"
+msgstr ""
+"裝置已移動\n"
+"重新校正中"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Device mount changed. sunnypilot detected a change in the device's mounting position. Ensure the device is fully seated in the mount and the mount is firmly secured to the windshield."
+msgstr "裝置安裝位置已改變。請確認裝置已完全卡入支架，且支架牢固黏貼在擋風玻璃上。"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/device/device_layout.py
 msgid "Device must be registered with the comma.ai backend to pair."
 msgstr "裝置必須在 comma.ai 後端註冊才能配對。"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Device not registered. This device failed to register with comma.ai, so it won't connect or upload to comma.ai servers and receives no support. If you purchased it at comma.ai/shop, open a ticket at comma.ai/support."
+msgstr "裝置未註冊。此裝置未能向 comma.ai 註冊，因此不會連線或上傳至 comma.ai 伺服器，也無法取得支援。若購自 comma.ai/shop，請至 comma.ai/support 提交問題單。"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Device overheated. The system is cooling down before starting. Current internal component temperature: %1."
+msgstr "裝置溫度過高。系統正在降溫，完成後才會啟動。目前內部元件溫度為 %1。"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/device.py
 msgid ""
@@ -719,6 +995,10 @@ msgstr "停用更新"
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/cruise.py
 msgid "Disable the sunnypilot Longitudinal Control (alpha) toggle to allow Intelligent Cruise Button Management."
 msgstr "停用「sunnypilot 縱向控制（Alpha）」後，才能使用智慧巡航按鈕管理。"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Disable your car's stock LKAS to engage"
+msgstr "請關閉原廠 LKAS"
 
 #: openpilot/selfdrive/ui/layouts/settings/ictoggles.py
 msgid "Disables audible steering alerts from car"
@@ -814,6 +1094,10 @@ msgstr "分心駕駛"
 msgid "Dongle ID"
 msgstr "裝置 ID"
 
+#: openpilot/sunnypilot/selfdrive/selfdrived/events.py
+msgid "Door Open"
+msgstr "車門未關"
+
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/models.py
 msgid "Download"
@@ -839,6 +1123,20 @@ msgstr "正在下載地圖…"
 msgid "Downloading..."
 msgstr "下載中…"
 
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "Drive Above %1"
+msgstr "請以高於 %1 行駛"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "Drive above %1 to engage"
+msgstr ""
+"車速需高於\n"
+"%1"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Drive to Calibrate"
+msgstr "行駛即可校正"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Driver Camera"
 msgstr "駕駛監控鏡頭"
@@ -856,13 +1154,27 @@ msgstr "駕駛分心"
 msgid "Driver Monitoring"
 msgstr "駕駛監控"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Driver Unresponsive"
+msgstr "駕駛無回應"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/trips.py
 msgid "Drives"
 msgstr "行程數"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Driving Model Lagging"
+msgstr "駕駛模型延遲"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Driving Personality"
 msgstr "駕駛風格"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "Driving Personality: %1"
+msgstr ""
+"駕駛風格\n"
+"%1"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/brands/hyundai.py
 msgid "Dynamic"
@@ -885,6 +1197,22 @@ msgstr "ETH"
 msgid "Early Access: Become a sunnypilot Sponsor"
 msgstr "搶先體驗：成為 sunnypilot 贊助者"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Electronic Stability Control Active"
+msgstr ""
+"車身穩定\n"
+"系統作動中"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Electronic Stability Control Disabled"
+msgstr ""
+"車身穩定\n"
+"系統已關閉"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Emergency Braking: Risk of Collision"
+msgstr "緊急煞車：有碰撞危險"
+
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 #: openpilot/selfdrive/ui/sunnypilot/layouts/onboarding.py
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/brands/toyota.py
@@ -904,6 +1232,12 @@ msgstr "請在「裝置」頁面啟用「強制停駛模式」，或將車輛熄
 msgid "Enable ADB"
 msgstr "啟用 ADB"
 
+#: openpilot/sunnypilot/selfdrive/selfdrived/events_base.py
+msgid "Enable Adaptive Cruise to Engage"
+msgstr ""
+"請先開啟\n"
+"主動巡航"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/device.py
 msgid "Enable Always Offroad"
 msgstr "啟用強制停駛模式"
@@ -914,11 +1248,19 @@ msgstr "啟用自訂調校"
 
 #: openpilot/selfdrive/ui/layouts/settings/ictoggles.py
 msgid "Enable Dynamic Steering Learner"
-msgstr "啟用動態轉向學習器"
+msgstr ""
+"啟用動態轉向\n"
+"學習器"
 
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Enable Lane Departure Warnings"
 msgstr "啟用車道偏離警示"
+
+#: openpilot/sunnypilot/selfdrive/selfdrived/events_base.py
+msgid "Enable Main Switch to Engage"
+msgstr ""
+"請先開啟\n"
+"巡航主開關"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Enable Roaming"
@@ -988,6 +1330,10 @@ msgstr ""
 "啟用以使用 sunnypilot 駕駛輔助。\n"
 "停用則使用車輛的原廠駕駛輔助。"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Enable your car's LKAS to engage"
+msgstr "請開啟原廠 LKAS"
+
 #: openpilot/selfdrive/ui/layouts/settings/ictoggles.py
 msgid "Enables S-curving on lateral control for smoother steering"
 msgstr "啟用橫向控制的 S 型平滑處理，使轉向更順暢。"
@@ -1052,6 +1398,18 @@ msgstr "啟用巡航控制時，同時啟用橫向與縱向控制。"
 msgid "Engage openpilot"
 msgstr "啟用 openpilot"
 
+#: openpilot/selfdrive/selfdrived/events_ic.py
+msgid "Engine is running. Retry during ignition."
+msgstr "請熄火，點火時重試"
+
+#: openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/brands/toyota.py
+msgid "Enhanced Blind Spot Monitoring (Alpha)"
+msgstr "強化盲點監測（Alpha）"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Ensure road ahead is clear"
+msgstr "請確認前方淨空"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "Ensure you're connected to the internet and try again."
 msgstr "請確認已連上網路後再試一次。"
@@ -1096,6 +1454,14 @@ msgstr "錯誤記錄"
 msgid "Error: Invalid download. Retry."
 msgstr "錯誤：下載內容無效，請重試。"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Excessive %1 actuation. This was detected on your last drive. Please visit https://community.sunnypilot.ai/ and share your device's Dongle ID for troubleshooting."
+msgstr "%1控制動作過大。系統在上次行車時偵測到此狀況。請前往 https://community.sunnypilot.ai/ 並提供裝置的 Dongle ID，以便排查問題。"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Excessive Actuation"
+msgstr "控制動作過大"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/device.py
 msgid "Exit Always Offroad"
 msgstr "離開強制停駛模式"
@@ -1133,6 +1499,10 @@ msgstr "正在忘記…"
 msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
 msgstr "無法取得可用分支。請確認已連上網際網路後再試一次。"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Fan Malfunction"
+msgstr "風扇故障"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/update_progress.py
 msgid "Finalizing update"
 msgstr "正在完成更新"
@@ -1148,6 +1518,10 @@ msgstr "完成設定"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Finish Training"
 msgstr "完成教學"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Finish setup. Pair your device with comma connect to view recent drives and bookmarked routes."
+msgstr "完成設定。將裝置與 comma connect 配對，即可查看近期行程與書籤路段。"
 
 #: openpilot/selfdrive/ui/layouts/settings/settings.py
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
@@ -1244,6 +1618,14 @@ msgstr "摩擦力"
 msgid "GOOD"
 msgstr "良好"
 
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "GPS fix"
+msgstr "GPS 定位"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "Gas: %1%, Steer: %2%"
+msgstr "油門 %1%，轉向 %2%"
+
 #: openpilot/sunnypilot/selfdrive/selfdrived/events.py
 msgid "Gear not D"
 msgstr "目前非 D 檔"
@@ -1271,6 +1653,12 @@ msgstr "綠燈提醒（測試版）"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "HIGH"
 msgstr "高"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Harness Relay Malfunction"
+msgstr ""
+"線束繼電器\n"
+"故障"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Help improve driver monitoring by including your driving data in the training data set."
@@ -1352,10 +1740,6 @@ msgstr "當車速不超過 20 mph（32 km/h）且已開啟方向燈時，系統�
 msgid "Improve Driver Monitoring"
 msgstr "改善駕駛監控"
 
-#: openpilot/selfdrive/ui/layouts/settings/toggles.py
-msgid "In aggressive mode, sunnypilot will follow lead cars closer and more confidently accelerate towards the max speed. Relaxed lets the driving model decide your speed, regardless of max speed. Relaxed is recommended. On supported cars, you can cycle through these personalities with your steering wheel distance button."
-msgstr "積極模式會縮短跟車距離，更積極加速至速度上限。舒適模式由駕駛模型決定車速，不受速度上限限制。建議使用舒適模式。支援的車款可用方向盤上的車距鍵切換模式。"
-
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/cruise_sub_layouts/speed_limit_settings.py
 msgid "Info"
 msgstr "資訊"
@@ -1388,6 +1772,12 @@ msgstr "該平台目前不支援智慧巡航按鈕管理。"
 msgid "Interactivity Timeout"
 msgstr "互動逾時"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Invalid LKAS setting"
+msgstr ""
+"原廠 LKAS\n"
+"設定錯誤"
+
 #: openpilot/system/ui/sunnypilot/widgets/sunnylink_pairing_dialog.py
 msgid "Join our Community Forum at https://community.sunnypilot.ai and reach out to a moderator if you have issues"
 msgstr "加入社群論壇：https://community.sunnypilot.ai；如有問題，請聯絡版主。"
@@ -1395,6 +1785,10 @@ msgstr "加入社群論壇：https://community.sunnypilot.ai；如有問題，�
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Joystick Debug Mode"
 msgstr "搖桿除錯模式"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Joystick Mode"
+msgstr "搖桿模式"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/trips.py
 msgid "KM"
@@ -1412,6 +1806,18 @@ msgstr "系統無法判斷變換車道是否安全，必須由你確認。"
 msgid "Keep in mind that openpilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."
 msgstr "請注意，openpilot 無法辨識某些情境，例如施工區、近距離切入的車輛或行人。"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "LKAS Fault: Restart the Car"
+msgstr ""
+"轉向故障\n"
+"請重啟車輛"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "LKAS Fault: Restart the car to engage"
+msgstr ""
+"轉向故障\n"
+"請重啟車輛"
+
 #: openpilot/selfdrive/ui/widgets/ssh_key.py
 msgid "LOADING"
 msgstr "載入中"
@@ -1420,13 +1826,15 @@ msgstr "載入中"
 msgid "LTE"
 msgstr "LTE"
 
+#: openpilot/sunnypilot/selfdrive/selfdrived/events.py
+msgid "Lane Change Unavailable: Road Edge"
+msgstr ""
+"無法變道\n"
+"道路邊緣"
+
 #: openpilot/selfdrive/selfdrived/events.py
 msgid "Lane Departure Detected"
 msgstr "偏離車道"
-
-#: openpilot/sunnypilot/selfdrive/selfdrived/events.py
-msgid "Lane Change Unavailable: Road Edge"
-msgstr "無法變道\n道路邊緣"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/osm.py
 msgid "Last checked {}"
@@ -1440,6 +1848,7 @@ msgstr "橫向加速度係數"
 msgid "Lateral Jerk Torque Controller"
 msgstr "橫向急動度扭力控制器"
 
+#: openpilot/selfdrive/selfdrived/events.py
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Lateral Maneuver Mode"
 msgstr "橫向操控測試模式"
@@ -1488,6 +1897,7 @@ msgstr "載入中…"
 msgid "Long Press Increment"
 msgstr "長按調整級距"
 
+#: openpilot/selfdrive/selfdrived/events.py
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "Longitudinal Maneuver Mode"
 msgstr "縱向操控測試模式"
@@ -1495,6 +1905,22 @@ msgstr "縱向操控測試模式"
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/steering_sub_layouts/torque_settings.py
 msgid "Looks ahead at planned steering to reduce sudden corrections, so the wheel moves more smoothly through turns. Works with Self-Tune and custom tuning. Thanks to @twilsonco for the implementation."
 msgstr "預先參考規劃中的轉向，減少突然修正，讓方向盤在彎道中轉動得更平順。可搭配自動調校與自訂調校使用。感謝 @twilsonco 實作此功能。"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Low Communication Rate Between Processes"
+msgstr ""
+"程式間\n"
+"通訊過慢"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Low Memory"
+msgstr "記憶體不足"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Low Memory: Reboot Your Device"
+msgstr ""
+"記憶體不足\n"
+"請重啟裝置"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/brands/tesla.py
 msgid "MADS Screen Activation"
@@ -1551,6 +1977,10 @@ msgstr "僅使用地圖資料"
 msgid "Map Only: Use Speed Limit data only from OpenStreetMaps"
 msgstr "僅使用地圖資料：只使用 OpenStreetMap 提供的速限資料。"
 
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Map frames"
+msgstr "地圖畫面"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/osm.py
 msgid "Mapd Version"
 msgstr "mapd 版本"
@@ -1592,6 +2022,10 @@ msgstr "暫停橫向控制的最低速度"
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/models.py
 msgid "Model Status"
 msgstr "模型狀態"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Model uncertain at this speed"
+msgstr "此車速下模型不確定"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/settings.py
 msgid "Models"
@@ -1779,6 +2213,20 @@ msgstr "行車中上傳"
 msgid "Open"
 msgstr "開啟"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid ""
+"OpenStreetMap database is out of date. New maps must be downloaded if you wish to continue using OpenStreetMap data for Enhanced Speed Control and road name display.\n"
+"\n"
+"%1"
+msgstr ""
+"OpenStreetMap 圖資已過期。若要繼續使用其資料進行進階速度控制及顯示路名，請下載新圖資。\n"
+"\n"
+"%1"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Out of Storage"
+msgstr "儲存空間不足"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PAIR"
 msgstr "配對"
@@ -1790,6 +2238,10 @@ msgstr "PANDA"
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/trips.py
 msgid "PAST WEEK"
 msgstr "過去一週"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "PAY ATTENTION"
+msgstr "請注意路況"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "PREVIEW"
@@ -1836,6 +2288,10 @@ msgstr "將裝置與 comma connect（connect.comma.ai）配對，並領取 comma
 msgid "Paired"
 msgstr "已配對"
 
+#: openpilot/sunnypilot/selfdrive/selfdrived/events.py
+msgid "Parking Brake Engaged"
+msgstr "手煞車未放開"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/steering_sub_layouts/mads_settings.py
 msgid "Pause"
 msgstr "暫停"
@@ -1856,6 +2312,16 @@ msgstr "暫停：踩下煞車踏板時，ALC 將暫停。"
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Pay Attention"
 msgstr "注意路況"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Pay Attention to Engage"
+msgstr ""
+"請專心駕駛\n"
+"才能啟用"
+
+#: openpilot/sunnypilot/selfdrive/selfdrived/events.py
+msgid "Pedal Pressed"
+msgstr "已踩踏板"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/cruise_sub_layouts/speed_limit_settings.py
 msgid "Percent: Adds a percent offset [Speed Limit + (Offset % Speed Limit)]"
@@ -1889,6 +2355,14 @@ msgstr "請啟用「強制停駛模式」，或將車輛熄火後再調整這些
 msgid "Please reboot and try again."
 msgstr "請重新啟動後再試。"
 
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Poor driver visibility. Ensure the device has a clear view of the driver, which can be checked in the device settings. Extreme lighting conditions or unconventional mounting positions may also trigger this alert."
+msgstr "看不清楚駕駛。請確認裝置能清楚看見駕駛，可在裝置設定中檢查。光線過強、過暗或特殊安裝位置也可能觸發此警示。"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Posenet Speed Invalid"
+msgstr "模型車速無效"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/steering.py
 msgid "Post-Blinker Delay"
 msgstr "方向燈關閉後延遲"
@@ -1910,9 +2384,39 @@ msgstr "準備 Git"
 msgid "Press + or - on your cruise control inputs to adjust the max speed shown in the upper left corner."
 msgstr "按巡航控制的「+」或「−」調整左上角的速度上限。"
 
+#: openpilot/sunnypilot/selfdrive/selfdrived/events.py
+msgid "Press + to confirm speed limit"
+msgstr ""
+"按 + 鍵\n"
+"確認速限"
+
+#: openpilot/sunnypilot/selfdrive/selfdrived/events.py
+msgid "Press - to confirm speed limit"
+msgstr ""
+"按 - 鍵\n"
+"確認速限"
+
 #: openpilot/selfdrive/selfdrived/events.py
 msgid "Press Resume"
 msgstr "按恢復鍵"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Press Resume to Exit Brake Hold"
+msgstr ""
+"按恢復鍵\n"
+"解除駐車"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Press Resume to Exit Standstill"
+msgstr ""
+"按恢復鍵\n"
+"繼續行駛"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Press Set to Engage"
+msgstr ""
+"請按設定鍵\n"
+"啟用"
 
 #: openpilot/system/ui/widgets/network.py
 msgid "Prevent large data uploads when on a metered Wi-Fi connection"
@@ -1933,6 +2437,10 @@ msgstr "預覽車內鏡頭，確認駕駛監控能清楚看見駕駛。車輛必
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Preview the driver facing camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
 msgstr "預覽駕駛監控鏡頭，確認視野是否良好。（車輛必須熄火）"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Process Not Running"
+msgstr "程式未執行"
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "QR Code Error"
@@ -1971,6 +2479,20 @@ msgstr "重設"
 msgid "REVIEW"
 msgstr "檢視"
 
+#: openpilot/selfdrive/selfdrived/events_ic.py
+msgid "Radar Deactivation Failed"
+msgstr "雷達停用失敗"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Radar Error: Restart the Car"
+msgstr ""
+"雷達異常\n"
+"請重啟車輛"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Radar Temporarily Unavailable"
+msgstr "雷達暫不可用"
+
 #: openpilot/system/ui/sunnypilot/widgets/sunnylink_pairing_dialog.py
 msgid "Re-enter the \"sunnylink\" panel to verify sponsorship status"
 msgstr "重新進入「sunnylink」頁面以確認贊助狀態"
@@ -2007,6 +2529,16 @@ msgstr "重新啟動裝置"
 msgid "Reboot and Update"
 msgstr "重新啟動並更新"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Reboot your Device"
+msgstr "請重新啟動裝置"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "Recalibrating: %1%"
+msgstr ""
+"重新校正中\n"
+"%1%"
+
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Receive alerts to steer back into the lane when your vehicle drifts over a detected lane line without a turn signal activated while driving over 31 mph (50 km/h)."
 msgstr "時速超過 50 公里（31 英里）且未打方向燈時，若車輛偏離偵測到的車道線，將提醒您轉回車道。"
@@ -2036,6 +2568,12 @@ msgstr "法規"
 msgid "Relaxed"
 msgstr "舒適"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Release Brake to Engage"
+msgstr ""
+"放開煞車\n"
+"即可啟用"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/steering_sub_layouts/mads_settings.py
 msgid "Remain Active"
 msgstr "保持啟用"
@@ -2051,6 +2589,16 @@ msgstr "遠端存取"
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "Remote snapshots"
 msgstr "遠端快照"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Remount Detected: Recalibrating"
+msgstr ""
+"裝置已移動\n"
+"重新校正中"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "Remount Device (Pitch: %1°, Yaw: %2°)"
+msgstr "請重新安裝裝置（俯仰 %1°，偏航 %2°）"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "Remove openpilot from this device."
@@ -2093,6 +2641,14 @@ msgstr "解析差異"
 msgid "Restart"
 msgstr "重新啟動"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid ""
+"Restart the car to retry,\n"
+"small model is still available"
+msgstr ""
+"重新啟動車輛可重試，\n"
+"小模型仍可使用"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/sunnylink.py
 msgid "Restore Failed"
 msgstr "還原失敗"
@@ -2106,6 +2662,14 @@ msgid "Restoring {}%"
 msgstr "正在還原 {}%"
 
 #: openpilot/selfdrive/selfdrived/events.py
+msgid "Resume Driving Manually"
+msgstr "請自行駕駛"
+
+#: openpilot/selfdrive/selfdrived/events_ic.py
+msgid "Retry during ignition"
+msgstr "請於點火時重試"
+
+#: openpilot/selfdrive/selfdrived/events.py
 msgid "Reverse"
 msgstr "倒車"
 
@@ -2114,6 +2678,10 @@ msgid ""
 "Reverse\n"
 "Gear"
 msgstr "倒車"
+
+#: openpilot/sunnypilot/selfdrive/selfdrived/events.py
+msgid "Reverse Gear"
+msgstr "倒車檔"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Review Training Guide"
@@ -2130,6 +2698,14 @@ msgstr "右"
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/visuals.py
 msgid "Right & Bottom"
 msgstr "右側與下方"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Risk of Collision"
+msgstr "有碰撞危險"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Route"
+msgstr "路線"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Run lateral maneuvers for testing steering control."
@@ -2191,6 +2767,14 @@ msgstr "搜尋"
 msgid "Search your vehicle"
 msgstr "搜尋車型"
 
+#: openpilot/sunnypilot/selfdrive/selfdrived/events.py
+msgid "Seatbelt Unlatched"
+msgstr "未繫安全帶"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Security Key Not Available"
+msgstr "缺少安全金鑰"
+
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "See other cars during a lane change."
 msgstr "在變換車道時看見其他車輛。"
@@ -2248,6 +2832,16 @@ msgstr "選擇較多手指可減少誤觸。"
 msgid "Self-Tune"
 msgstr "自動調校"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Selfdrive Process Lagging: Reboot Your Device"
+msgstr ""
+"系統延遲\n"
+"請重啟裝置"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Sensor Data Invalid"
+msgstr "感測資料無效"
+
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/device.py
 msgid "Serial"
@@ -2299,7 +2893,9 @@ msgstr "顯示盲點警告"
 
 #: openpilot/selfdrive/ui/layouts/settings/ictoggles.py
 msgid "Show Dynamic Steering Learner Graph"
-msgstr "顯示動態轉向學習器圖表"
+msgstr ""
+"顯示動態轉向\n"
+"學習器圖表"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/visuals.py
 msgid "Show a timer on the HUD when the car is at a standstill."
@@ -2317,6 +2913,16 @@ msgstr "顯示觸控位置與介面影格率。"
 #: openpilot/selfdrive/ui/mici/layouts/settings/ictoggles.py
 msgid "Shut down on low voltage or an empty energy budget. With this and the offroad timer off, the device may drain the vehicle battery."
 msgstr "電壓過低或可用電量耗盡時關機。若同時關閉此功能與停車關機計時器，可能耗盡車輛電瓶。"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Sleep Detected"
+msgstr "偵測到打瞌睡"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Slow down to engage"
+msgstr ""
+"請減速後\n"
+"再啟用"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/models.py
 msgid "Small Model"
@@ -2352,10 +2958,23 @@ msgstr "軟體延遲："
 msgid "Speed"
 msgstr "速度"
 
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "Speed Error: %1 m/s"
+msgstr ""
+"車速誤差\n"
+"%1 m/s"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/cruise.py
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/cruise_sub_layouts/speed_limit_settings.py
 msgid "Speed Limit"
 msgstr "速限"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "Speed Limit Assist: set to %1 to engage"
+msgstr ""
+"速限輔助\n"
+"請設定至\n"
+"%1"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/cruise_sub_layouts/speed_limit_settings.py
 msgid "Speed Limit Offset"
@@ -2364,6 +2983,14 @@ msgstr "速限偏移"
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/cruise_sub_layouts/speed_limit_policy.py
 msgid "Speed Limit Source"
 msgstr "速限來源"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Speed Too High"
+msgstr "車速過高"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Speed too low"
+msgstr "車速過低"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/visuals.py
 msgid "Speedometer: Always Display True Speed"
@@ -2397,6 +3024,10 @@ msgstr ""
 "舒適：跟車距離與標準相同，加速較平順。\n"
 "支援的車款可用方向盤車距鍵切換。"
 
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Standard is recommended. Aggressive follows closer, with firmer gas and braking. Relaxed follows at the same distance as Standard, with gentler acceleration. On supported cars, you can cycle through these personalities with your steering wheel distance button."
+msgstr "建議使用標準模式。積極：跟車較近，加減速較強。舒適：跟車距離與標準相同，加速較平順。支援的車款可用方向盤車距鍵切換。"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/osm.py
 msgid "Start Download"
 msgstr "開始下載"
@@ -2416,17 +3047,40 @@ msgstr "州"
 msgid "Stay engaged while the driver is distracted."
 msgstr "在駕駛分心時保持啟用。"
 
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "Steer Assist Unavailable Below %1"
+msgstr ""
+"轉向輔助\n"
+"需高於\n"
+"%1"
+
 #: openpilot/selfdrive/selfdrived/events.py
 msgid "Steer Left"
 msgstr "向左打方向"
 
 #: openpilot/selfdrive/selfdrived/events.py
+msgid "Steer Left to Start Lane Change Once Safe"
+msgstr ""
+"確認安全後\n"
+"向左打方向"
+
+#: openpilot/selfdrive/selfdrived/events.py
 msgid "Steer Right"
 msgstr "向右打方向"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Steer Right to Start Lane Change Once Safe"
+msgstr ""
+"確認安全後\n"
+"向右打方向"
 
 #: openpilot/selfdrive/ui/layouts/settings/ictoggles.py
 msgid "Steer Smoothing"
 msgstr "轉向平滑"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Steer ratio mismatch"
+msgstr "轉向比不符"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/settings.py
 msgid "Steering"
@@ -2436,13 +3090,57 @@ msgstr "轉向"
 msgid "Steering Arc"
 msgstr "轉向弧"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Steering Assist Temporarily Unavailable"
+msgstr ""
+"轉向輔助\n"
+"暫不可用"
+
+#: openpilot/selfdrive/selfdrived/events_ic.py
+msgid "Steering Fault May Be Imminent"
+msgstr ""
+"轉向可能\n"
+"即將故障"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/steering_sub_layouts/mads_settings.py
 msgid "Steering Mode on Brake Pedal"
 msgstr "踩下煞車踏板時的轉向模式"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Steering Pressed"
+msgstr "駕駛正在轉向"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Steering Temporarily Unavailable"
+msgstr ""
+"轉向輔助\n"
+"暫不可用"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Steering misalignment detected"
+msgstr "偵測到轉向偏移"
+
+#: openpilot/selfdrive/ui/mici/onroad/alert_renderer.py
+msgid "Steering rack geometry may be off (Ratio: %1)"
+msgstr ""
+"轉向機構\n"
+"異常 %1"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/update_progress.py
 msgid "Step {step}/{total}"
 msgstr "步驟 {step}/{total}"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Stock AEB: Risk of Collision"
+msgstr ""
+"原廠 AEB\n"
+"碰撞危險"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Stock LKAS: Lane Departure Detected"
+msgstr ""
+"原廠 LKAS\n"
+"偏離車道"
 
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/brands/subaru.py
 msgid "Stop and Go (Beta)"
@@ -2459,6 +3157,22 @@ msgstr "手煞車車款走走停停（測試版）"
 #: openpilot/selfdrive/ui/layouts/settings/ictoggles.py
 msgid "Switch BSM detection side to RHD. Driver is on the right side."
 msgstr "將 BSM 偵測側切換為右駕（RHD）；駕駛座位於右側。"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Switch to Traffic-Aware Cruise Control to engage"
+msgstr "請切換至主動巡航"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "System Initializing"
+msgstr "系統初始化中"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "System Lagging"
+msgstr "系統延遲"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "System Overheated"
+msgstr "系統溫度過高"
 
 #: openpilot/system/ui/mici_reset.py
 #: openpilot/system/ui/tici_reset.py
@@ -2482,7 +3196,12 @@ msgstr "變更需重新啟動系統才會生效。現在重新啟動嗎？"
 msgid "System reset triggered. Press confirm to erase all content and settings. Press cancel to resume boot."
 msgstr "已觸發系統重設。按下「確認」以清除所有內容與設定；按下「取消」以繼續啟動。"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "TAKE CONTROL"
+msgstr "請接手"
+
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
+#: openpilot/sunnypilot/selfdrive/selfdrived/events_base.py
 msgid "TAKE CONTROL IMMEDIATELY"
 msgstr "請立即接手"
 
@@ -2497,6 +3216,10 @@ msgstr "謝謝 ♥"
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/brands/toyota.py
 msgid "TSS2 Smooth Longitudinal (Alpha)"
 msgstr "TSS2 平順縱向控制（Alpha）"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Take Control"
+msgstr "請接手"
 
 #: openpilot/selfdrive/ui/layouts/training_guide.py
 msgid "Tap the alert to continue"
@@ -2639,6 +3362,10 @@ msgstr "此設定將立即生效。"
 msgid "This setting will take effect once the device enters offroad state."
 msgstr "此設定會在裝置進入停駛狀態後生效。"
 
+#: openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/brands/toyota.py
+msgid "This vehicle already reports blind spot status. Not needed."
+msgstr "此車已回報盲點狀態，無須啟用。"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/osm.py
 msgid ""
 "This will delete ALL downloaded maps\n"
@@ -2665,6 +3392,10 @@ msgstr "時間"
 msgid "To read more about openpilot, visit github.com/commaai/openpilot and join the community at discord.comma.ai."
 msgstr "詳情請見 github.com/commaai/openpilot，也歡迎到 discord.comma.ai 加入社群。"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Toggle stock LKAS on or off to engage"
+msgstr "請切換原廠 LKAS"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/steering_sub_layouts/lane_change_settings.py
 msgid "Toggle to enable a delay timer for seamless lane changes when blind spot monitoring (BSM) detects a obstructing vehicle, ensuring safe maneuvering."
 msgstr "啟用後，盲點偵測（BSM）偵測到阻擋車輛時會使用延遲計時器，以協助安全地變換車道。"
@@ -2682,6 +3413,10 @@ msgstr "隨主巡航開關切換"
 msgid "Toggles"
 msgstr "功能開關"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Too Distracted"
+msgstr "分心次數過多"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/steering_sub_layouts/torque_settings.py
 msgid "Torque Control Tune Version"
 msgstr "扭力控制調校版本"
@@ -2690,6 +3425,16 @@ msgstr "扭力控制調校版本"
 msgid "Total Delay:"
 msgstr "總延遲："
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Touch Steering Wheel"
+msgstr "請握方向盤"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Touch Steering Wheel: No Face Detected"
+msgstr ""
+"未偵測到臉\n"
+"請握方向盤"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/device.py
 msgid "Training Guide"
 msgstr "訓練指南"
@@ -2697,6 +3442,10 @@ msgstr "訓練指南"
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/settings.py
 msgid "Trips"
 msgstr "行程"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Turn Exceeds Steering Limit"
+msgstr "轉彎超出限制"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Turn-by-turn navigation with a route map. Set a destination from comma connect."
@@ -2731,6 +3480,10 @@ msgstr "無法掛載資料分割區，分割區可能已損毀。按下「確認
 msgid "Unable to restore the settings, try again later."
 msgstr "無法還原設定，請稍後再試。"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Unavailable Until Restart"
+msgstr "重新啟動前無法使用"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/steering_sub_layouts/mads_settings.py
 msgid "Unified Engagement Mode (UEM)"
 msgstr "統一啟用模式（UEM）"
@@ -2742,6 +3495,10 @@ msgstr "解除安裝"
 #: openpilot/selfdrive/ui/layouts/sidebar.py
 msgid "Unknown"
 msgstr "未知"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Unknown Vehicle Variant"
+msgstr "未知車型"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/update_progress.py
 msgid "Unpacking Git"
@@ -2755,9 +3512,21 @@ msgstr "無法辨識車型"
 msgid "Update Required"
 msgstr "需要更新"
 
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid "Update available. {}Tap to update. Read the release notes at blog.comma.ai."
+msgstr "有可用更新。{}點一下即可更新。版本說明請見 blog.comma.ai。"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Update check needed. Connect to the internet to check for updates. If you don't connect, sunnypilot won't engage in %1."
+msgstr "需要檢查更新。請連上網路檢查更新，否則 sunnypilot 將在 %1後無法啟用。"
+
 #: openpilot/system/ui/tici_updater.py
 msgid "Update failed"
 msgstr "更新失敗"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Update failed. Ensure the software is correctly installed. Uninstall and re-install if this error persists, or reflash the device at flash.comma.ai."
+msgstr "更新失敗。請確認軟體已正確安裝。若持續發生，請解除安裝後重新安裝，或至 flash.comma.ai 重新燒錄裝置。"
 
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "Updates are only downloaded while the car is off."
@@ -2770,6 +3539,10 @@ msgstr "立即升級"
 #: openpilot/selfdrive/ui/layouts/settings/toggles.py
 msgid "Upload data from the driver facing camera and help improve the driver monitoring algorithm."
 msgstr "上傳駕駛監控鏡頭資料，協助改善駕駛監控演算法。"
+
+#: openpilot/selfdrive/selfdrived/alerts_offroad.json
+msgid "Uploads ignored. Uploads are being ignored due to a potential safety policy violation. Contact comma.ai/support if you believe this was made in error."
+msgstr "上傳已被忽略。因可能違反安全政策，目前上傳的資料會被忽略。若認為有誤，請聯絡 comma.ai/support。"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/developer.py
 msgid "Use Android Debug Bridge (ADB) over USB or the network."
@@ -2820,13 +3593,13 @@ msgstr "VW MEB：顯示電池詳細資訊"
 msgid "VW: Disable Car Steer Alert Chime"
 msgstr ""
 "VW：\n"
-"停用原車轉向警示音"
+"關閉原車轉向警示"
 
 #: openpilot/selfdrive/ui/layouts/settings/ictoggles.py
 msgid "VW: Force RHD for BSM"
 msgstr ""
 "VW：\n"
-"強制套用右駕 BSM 設定"
+"強制右駕 BSM"
 
 #: openpilot/selfdrive/ui/layouts/settings/ictoggles.py
 msgid "VW: Lateral Correction (Recommended)"
@@ -2856,7 +3629,7 @@ msgstr ""
 msgid "VW: Predicative Speed Limit (pACC)"
 msgstr ""
 "VW：\n"
-"預測式速限（pACC）"
+"pACC 預測速限"
 
 #: openpilot/selfdrive/ui/layouts/settings/ictoggles.py
 msgid "VW: Speed Limit Control"
@@ -2869,6 +3642,24 @@ msgstr ""
 msgid "Vehicle"
 msgstr "車輛"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Vehicle Sensors Calibrating"
+msgstr ""
+"車輛感測器\n"
+"校正中"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Vehicle Sensors Invalid"
+msgstr ""
+"車輛感測器\n"
+"異常"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "Vehicle Steering Time Limit"
+msgstr ""
+"車輛轉向\n"
+"時間上限"
+
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/developer.py
 msgid "View the error log for sunnypilot crashes."
 msgstr "查看 sunnypilot 當機時的錯誤記錄。"
@@ -2880,6 +3671,16 @@ msgstr "虛擬移動攝影機視角，將模型中心向左（正值）或向右
 #: openpilot/selfdrive/ui/sunnypilot/layouts/settings/settings.py
 msgid "Visuals"
 msgstr "行車畫面"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "WARNING: This branch is not tested"
+msgstr ""
+"此分支\n"
+"未經測試"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "Waiting for route"
+msgstr "等待路線"
 
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "Waiting to start"
@@ -3046,7 +3847,9 @@ msgstr "目前模型"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "add profile"
-msgstr "新增 eSIM 設定檔"
+msgstr ""
+"新增 eSIM\n"
+"設定檔"
 
 #: openpilot/selfdrive/ui/sunnypilot/mici/layouts/sunnylink.py
 msgid "backing up"
@@ -3078,7 +3881,9 @@ msgstr "大模型"
 
 #: openpilot/selfdrive/ui/sunnypilot/mici/layouts/models.py
 msgid "blendful (alpha)"
-msgstr "Blendful（Alpha）"
+msgstr ""
+"Blendful\n"
+"（Alpha）"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "branch"
@@ -3158,7 +3963,9 @@ msgstr "裝置 ID"
 
 #: openpilot/selfdrive/ui/sunnypilot/mici/layouts/settings.py
 msgid "disengage to enable always offroad"
-msgstr "解除控制後啟用強制停駛模式"
+msgstr ""
+"解除控制後\n"
+"啟用強制停駛模式"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "down"
@@ -3257,7 +4064,7 @@ msgstr "infiniteCable"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/initial_cruise_speed.py
 msgid "initial max speed"
-msgstr "初始最高速度"
+msgstr "起始最高速"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "install now"
@@ -3287,6 +4094,10 @@ msgstr "留空以自動設定"
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "left"
 msgstr "左"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "locationd Temporary Error"
+msgstr "定位暫時異常"
 
 #: openpilot/selfdrive/ui/mici/onroad/cabin_camera_dialog.py
 msgid "looking for driver"
@@ -3327,6 +4138,10 @@ msgstr "從未"
 msgid "nickname"
 msgstr "暱稱"
 
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "no"
+msgstr "否"
+
 #: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
 msgid "no alerts"
 msgstr "無警示"
@@ -3342,6 +4157,10 @@ msgstr "不是有效的 LPA 啟用碼"
 #: openpilot/selfdrive/ui/layouts/settings/software.py
 msgid "now"
 msgstr "現在"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "openpilot Canceled"
+msgstr "輔助已取消"
 
 #: openpilot/sunnypilot/selfdrive/selfdrived/events.py
 msgid "openpilot Unavailable"
@@ -3379,6 +4198,14 @@ msgstr "輔助將解除"
 msgid "pair"
 msgstr "配對"
 
+#: openpilot/selfdrive/selfdrived/events.py
+msgid ""
+"pair to connect\n"
+"to view"
+msgstr ""
+"與 connect 配對\n"
+"即可查看"
+
 #: openpilot/selfdrive/ui/sunnypilot/mici/widgets/sunnylink_pairing_dialog.py
 msgid "pair with sunnylink"
 msgstr "與 sunnylink 配對"
@@ -3386,6 +4213,10 @@ msgstr "與 sunnylink 配對"
 #: openpilot/selfdrive/ui/sunnypilot/mici/layouts/sunnylink.py
 msgid "paired"
 msgstr "已配對"
+
+#: openpilot/selfdrive/selfdrived/events.py
+msgid "paramsd Temporary Error"
+msgstr "參數暫時異常"
 
 #: openpilot/selfdrive/ui/sunnypilot/mici/layouts/sunnylink.py
 msgid "please connect to WiFi & try again"
@@ -3487,11 +4318,15 @@ msgstr "滑動以刪除"
 
 #: openpilot/selfdrive/ui/sunnypilot/mici/layouts/settings.py
 msgid "slide to exit always offroad"
-msgstr "滑動以離開強制停駛模式"
+msgstr ""
+"滑動以離開\n"
+"強制停駛模式"
 
 #: openpilot/selfdrive/ui/sunnypilot/mici/layouts/settings.py
 msgid "slide to force offroad"
-msgstr "滑動以進入強制停駛模式"
+msgstr ""
+"滑動以進入\n"
+"強制停駛模式"
 
 #: openpilot/selfdrive/ui/sunnypilot/mici/layouts/sunnylink.py
 msgid "slide to restore"
@@ -3541,7 +4376,9 @@ msgstr "sunnylink 是 sunnypilot 核心功能的一部分，設計上建議啟�
 
 #: openpilot/selfdrive/ui/sunnypilot/mici/layouts/sunnylink.py
 msgid "sunnylink uploader"
-msgstr "sunnylink 上傳服務"
+msgstr ""
+"sunnylink\n"
+"上傳服務"
 
 #: openpilot/selfdrive/ui/layouts/settings/developer.py
 msgid "sunnypilot Longitudinal Control (Alpha)"
@@ -3557,7 +4394,9 @@ msgstr "車輛必須支援並啟用 sunnypilot 縱向控制，才能使用此功
 
 #: openpilot/selfdrive/ui/onroad/alert_renderer.py
 msgid "sunnypilot Unavailable"
-msgstr "sunnypilot 無法使用"
+msgstr ""
+"sunnypilot\n"
+"無法使用"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "sunnypilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart sunnypilot if the car is powered on."
@@ -3589,6 +4428,14 @@ msgstr "讓部分 Toyota／Lexus 車款在走走停停的車流中自動恢復�
 msgid "sunnypilot will not take over control of gas and brakes. Factory Toyota longitudinal control will be used."
 msgstr "sunnypilot 不會接管油門與煞車，將使用 Toyota 原廠縱向控制。"
 
+#: openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/brands/toyota.py
+msgid "sunnypilot will read blind spot status directly from the blind spot sensors, for vehicles that don't report it otherwise. Works above 7 mph (11 km/h). This is an alpha feature. Use at your own risk."
+msgstr "若車輛未回報盲點狀態，sunnypilot 將直接讀取盲點感測器。車速超過 11 km/h（7 mph）時生效。此為 Alpha 功能，請自行評估風險。"
+
+#: openpilot/selfdrive/ui/mici/layouts/offroad_alerts.py
+msgid "sunnypilot {} ({}) is ready to install. "
+msgstr "sunnypilot {}（{}）已可安裝。"
+
 #: openpilot/selfdrive/ui/mici/layouts/settings/network/esim_ui.py
 msgid "switch"
 msgstr "切換"
@@ -3604,6 +4451,14 @@ msgstr "目標分支"
 #: openpilot/selfdrive/ui/sunnypilot/mici/layouts/sunnylink.py
 msgid "thanks"
 msgstr "謝謝"
+
+#: openpilot/system/ui/mici_reset.py
+msgid ""
+"this may take up to\n"
+"a minute"
+msgstr ""
+"可能需要\n"
+"約一分鐘"
 
 #: openpilot/selfdrive/selfdrived/events.py
 msgid "turn exceeds limit"
@@ -3653,9 +4508,7 @@ msgstr "有可用的更新"
 msgid ""
 "updater failed\n"
 "to respond"
-msgstr ""
-"更新程式\n"
-"沒有回應"
+msgstr "更新程式沒有回應"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/firehose.py
 msgid "uploaded segments:"
@@ -3669,6 +4522,10 @@ msgstr "驗證中"
 #: openpilot/selfdrive/ui/mici/layouts/settings/software.py
 msgid "version"
 msgstr "版本"
+
+#: openpilot/selfdrive/ui/mici/onroad/navigation.py
+msgid "yes"
+msgstr "是"
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/update_progress.py
 msgid "{percent} % | {step}"
@@ -3710,23 +4567,3 @@ msgstr "將使用 {} 執行駕駛。若行車中發生錯誤，本次行車將�
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"
 msgstr "✓ 已訂閱"
-
-#: openpilot/selfdrive/ui/layouts/settings/toggles.py
-msgid "Standard is recommended. Aggressive follows closer, with firmer gas and braking. Relaxed follows at the same distance as Standard, with gentler acceleration. On supported cars, you can cycle through these personalities with your steering wheel distance button."
-msgstr "建議使用標準模式。積極：跟車較近，加減速較強。舒適：跟車距離與標準相同，加速較平順。支援的車款可用方向盤車距鍵切換。"
-
-#: openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/brands/toyota.py
-msgid "Blind spot status was not detected on this vehicle. If it has blind spot monitors, turn this on to use them."
-msgstr "未偵測到此車的盲點狀態。若車輛配有盲點監測器，可啟用此功能。"
-
-#: openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/brands/toyota.py
-msgid "This vehicle already reports blind spot status. Not needed."
-msgstr "此車已回報盲點狀態，無須啟用。"
-
-#: openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/brands/toyota.py
-msgid "sunnypilot will read blind spot status directly from the blind spot sensors, for vehicles that don't report it otherwise. Works above 7 mph (11 km/h). This is an alpha feature. Use at your own risk."
-msgstr "若車輛未回報盲點狀態，sunnypilot 將直接讀取盲點感測器。車速超過 11 km/h（7 mph）時生效。此為 Alpha 功能，請自行評估風險。"
-
-#: openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/brands/toyota.py
-msgid "Enhanced Blind Spot Monitoring (Alpha)"
-msgstr "強化盲點監測（Alpha）"

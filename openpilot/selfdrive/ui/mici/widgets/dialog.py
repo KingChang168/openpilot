@@ -46,22 +46,23 @@ class SettingDescriptionDialog(NavScroller):
     cards = [GreyBigButton(title, tr_noop("scroll for details"), icon or gui_app.texture("icons_mici/setup/green_info.png", 64, 64))]
     description = tr(description)
     # Explicit lines are authored cards; otherwise prefer sentence boundaries.
-    paragraphs = description.splitlines() if "\n" in description else re.split(r"(?<=[.!?])\s+", description.strip())
+    paragraphs = description.splitlines() if "\n" in description else re.split(r"(?<=[.!?])\s+|(?<=[。！？])(?=[^）」])", description.strip())
     # Measure each card so longer text still fits with the actual font and padding.
     for sentence in paragraphs:
       card = GreyBigButton("", "")
       words: list[str] = []
-      for word in sentence.split():
-        card.set_value(" ".join([*words, word]))
+      # Chinese has no spaces, so its clauses are what moves to the next card
+      for word in re.findall(r"[^\s，；：。！？]+[，；：。！？）」]*\s*", sentence):
+        card.set_value("".join([*words, word]).strip())
         height = card._sub_label.get_content_height(card._subtitle_width_hint())
         if words and height > card.rect.height - 2 * card.LABEL_VERTICAL_PADDING:
-          card.set_value(" ".join(words))
+          card.set_value("".join(words).strip())
           cards.append(card)
           card = GreyBigButton("", "")
           words = []
         words.append(word)
       if words:
-        card.set_value(" ".join(words))
+        card.set_value("".join(words).strip())
         cards.append(card)
     self._scroller.add_widgets(cards)
 

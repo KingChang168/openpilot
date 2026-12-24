@@ -1,3 +1,5 @@
+import re
+
 import raylib_nb as rl
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.lib.application import font_fallback
@@ -37,6 +39,40 @@ def _break_long_word(font: rl.Font, word: str, font_size: int, max_width: float,
   return parts
 
 
+# Chinese and Japanese have no spaces: lines may break between any two characters, except that
+# closing punctuation can't start a line and an opening bracket can't end one.
+_CJK = r'\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef'
+_CLOSING = r'，。、；：！？）」』】》〉…％,.;:!?)\]%'
+_OPENING = r'（「『【《〈(\['
+_CJK_RE = re.compile(f'[{_CJK}]')
+_LONE_CHAR_RE = re.compile(rf'[\u3040-\u30ff\u3400-\u9fff][{_CLOSING}]*')
+# An unbreakable unit: a run of other text or a single character, with the punctuation attached to it
+_UNIT_RE = re.compile(rf'\s*[{_OPENING}]*(?:[^\s{_CJK}{_OPENING}]+|[{_CJK}]|[{_OPENING}]+)[{_CLOSING}]*')
+
+
+def _wrap_cjk(font: rl.Font, paragraph: str, font_size: int, max_width: float, spacing: float) -> list[str]:
+  def fits(text: str) -> bool:
+    return measure_text_cached(font, text, font_size, spacing).x <= max_width
+
+  lines: list[list[str]] = [[]]
+  for unit in _UNIT_RE.findall(paragraph):
+    if lines[-1] and fits("".join([*lines[-1], unit]).strip()):
+      lines[-1].append(unit)
+      continue
+    # a long URL or name is the only thing that has to break inside itself
+    parts = [unit] if fits(unit.strip()) else _break_long_word(font, unit.strip(), font_size, max_width, spacing)
+    if not lines[-1]:
+      lines.pop()
+    lines.extend([part] for part in parts)
+
+  # Don't leave a single character alone on the last line
+  if len(lines) > 1 and len(lines[-1]) == 1 and len(lines[-2]) > 2 and _LONE_CHAR_RE.fullmatch(lines[-1][0].strip()) and \
+     _CJK_RE.match(lines[-2][-1].strip()) and fits((lines[-2][-1] + lines[-1][0]).strip()):
+    lines[-1].insert(0, lines[-2].pop())
+
+  return ["".join(line).strip() for line in lines]
+
+
 _cache: dict[int, list[str]] = {}
 
 
@@ -58,6 +94,10 @@ def wrap_text(font: rl.Font, text: str, font_size: int, max_width: float, spacin
     # Handle empty paragraphs (preserve empty lines)
     if not paragraph.strip():
       all_lines.append("")
+      continue
+
+    if _CJK_RE.search(paragraph):
+      all_lines.extend(_wrap_cjk(font, paragraph, font_size, max_width, spacing))
       continue
 
     # Process each paragraph separately

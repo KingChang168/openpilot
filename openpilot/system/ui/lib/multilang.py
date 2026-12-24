@@ -127,7 +127,7 @@ C4_ZH_CHT_TRANSLATIONS = {
   "3. You must be ready to take over at any time.": "3. 您必須隨時準備接手駕駛。",
   "4. You are fully responsible for driving the car.": "4. 您須對車輛駕駛負全部責任。",
   "swipe for QR code": "滑動以顯示 QR 碼",
-  "or go to https://sunnypilot.ai/terms": "或前往 https://sunnypilot.ai/terms",
+  "or go to https://sunnypilot.ai/terms": "或前往\nhttps://sunnypilot.ai/terms",
   "Advanced Settings": "進階設定",
   "VW: Blind Spot Driving Side": "VW：盲點系統駕駛側",
   "Left-Hand Drive": "左駕",
@@ -169,8 +169,8 @@ C4_ZH_CHT_TRANSLATIONS = {
   "disable\nsunnylink": "停用\nsunnylink",
   "sunnylink enables secured remote access to your comma device from anywhere.": "透過 sunnylink 安全地遠端存取裝置。",
   "try again later.": "請稍後再試。",
-  "slide to restart": "滑動以重新啟動",
-  "slide to\nuninstall": "滑動以解除安裝",
+  "slide to restart": "滑動以\n重新啟動",
+  "slide to\nuninstall": "滑動以\n解除安裝",
   "regulatory info": "法規資訊",
   "driver\ncamera preview": "駕駛監控鏡頭\n預覽",
   "review\ntraining guide": "檢視\n使用教學",
@@ -186,7 +186,7 @@ C4_ZH_CHT_TRANSLATIONS = {
   "scan to manage\nprime status": "掃碼管理\nPrime 訂閱",
   "upgrade to prime": "升級至 Prime",
   "update now": "立即更新",
-  "updater failed\nto respond": "更新程式\n沒有回應",
+  "updater failed\nto respond": "更新程式沒有回應",
   "failed to update": "更新失敗",
   "download update": "下載更新",
   "up to date": "已是最新版本",
@@ -204,13 +204,13 @@ C4_ZH_CHT_TRANSLATIONS = {
   "tethering": "網路共享中",
   "not connected": "未連線",
   "enable tethering": "啟用網路共享",
-  "enable roaming": "啟用行動數據漫遊",
+  "enable roaming": "啟用數據漫遊",
   "tethering password": "網路共享密碼",
   "network usage": "網路用量設定",
   "apn settings": "APN 設定",
-  "cellular metered": "行動網路設為計量付費",
+  "cellular metered": "行動網路\n計量付費",
   "edit": "編輯",
-  "slide to forget": "滑動以移除此網路",
+  "slide to forget": "滑動以\n移除此網路",
   "searching for networks": "正在搜尋網路",
   "forgetting...": "正在移除…",
   "not in range": "不在範圍內",
@@ -229,6 +229,53 @@ C4_ZH_CHT_TRANSLATIONS = {
   "Vehicle in Left Blind Spot": "左側盲點有車輛",
   "Vehicle in Right Blind Spot": "右側盲點有車輛",
   "Vehicle in Blind Spot": "盲點有車輛",
+  "longitudinal": "縱向",
+  "lateral": "橫向",
+  "This alert will be cleared when new maps are downloaded.": "下載新圖資後，此警示就會消失。",
+  "reset calibration": "重設校正",
+  "joystick debug\nmode": "搖桿控制\n測試模式",
+  "enter GitHub username...": "輸入 GitHub 帳號…",
+  "enter password...": "輸入密碼…",
+  "enter APN...": "輸入 APN…",
+  "slide to\nreset": "滑動以\n重設校正",
+  "slide to\nreboot": "滑動以\n重新啟動",
+  "slide to\npower off": "滑動以\n關機",
+  "Disengage to reset": "請先解除控制，再重設校正",
+  "Disengage to reboot": "請先解除控制，再重新啟動",
+  "Disengage to power off": "請先解除控制，再關機",
+  "Disengage to uninstall": "請先解除控制，再解除安裝",
+  "start": "開始",
+  "slide to install\nopenpilot": "滑動以安裝\nopenpilot",
+  "slide to install\ncustom software": "滑動以安裝\n自訂軟體",
+  "caution: installing\n3rd party software": "注意：即將安裝\n第三方軟體",
+  "swipe down to go back": "向下滑動即可返回",
+  "swipe down to go\nback and try again": "向下滑動返回\n再試一次",
+  "• It has not been tested by comma.": "• 未經 comma 測試。",
+  "• It may not comply with safety standards.": "• 可能不符合安全標準。",
+  "• It may damage your device and/or vehicle.": "• 可能損壞裝置或車輛。",
+  "how to restore to a\nfactory state later": "日後如何\n還原原廠狀態",
+  "connect to\ninternet": "連上網路",
+  "waiting for\ninternet...": "等待網路…",
+  "connect to\ncontinue": "連線後繼續",
+  "install openpilot": "安裝 openpilot",
+  "choose software": "選擇軟體",
+  "custom software URL...": "自訂軟體網址…",
+  "download failed": "下載失敗",
+  "update failed": "更新失敗",
+  "download\n& install": "下載並安裝",
+  "update required": "需要更新",
+  "the download size\nis approximately 1 GB": "下載大小約 1 GB",
+  "downloading...": "下載中…",
+  "reboot\ndevice": "重新啟動\n裝置",
+  "reset &\nerase": "重設並\n清除資料",
+  "cancel": "取消",
+  "factory reset": "恢復原廠設定",
+  "resetting device": "正在重設裝置",
+  "resetting erases\nall user content & data": "重設會清除\n所有使用者資料",
+  "Resetting erases all user content & data.": "重設會清除所有使用者內容與資料。",
+  "user data partition\ncould not be mounted": "無法掛載資料分割區",
+  "reset triggered by\ntapping the screen": "因點按螢幕觸發重設",
+  "For a deeper reset, go to\nhttps://flash.comma.ai": "如需更完整的重設，請前往\nhttps://flash.comma.ai",
 }
 
 # Plural form selectors for supported languages
@@ -421,11 +468,27 @@ multilang.setup()
 tr, trn = multilang.tr, multilang.trn
 
 
+def translate_template(text: str, templates: tuple[str, ...]) -> str:
+  """Translate text that another process already formatted, by matching it to a template with %1, %2, ..."""
+  if (translated := tr(text)) != text:
+    return translated
+  for template in templates:
+    pattern = re.sub(r"%\d", "(.+?)", re.escape(template))
+    if match := re.fullmatch(pattern, text):
+      if (translated := tr(template)) == template:
+        break
+      return re.sub(r"%(\d)", lambda m: tr(match[int(m[1])]), translated)
+  return text
+
+
 def translate_offroad_alert(text: str, extra: str = "") -> str:
   # Translate templates before inserting variable values (temperature, speed, etc.).
-  return tr(text).replace("%1", tr(extra))
+  return tr(text).replace("%1", translate_template(extra, OFFROAD_EXTRA_TEMPLATES))
 
 
 # no-op marker for static strings translated later
 def tr_noop(s: str) -> str:
   return s
+
+
+OFFROAD_EXTRA_TEMPLATES = (tr_noop("%1 hour"), tr_noop("%1 hours"))
