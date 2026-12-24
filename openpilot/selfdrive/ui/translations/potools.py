@@ -298,6 +298,7 @@ def extract_runtime_alert_strings(basedir: str | Path) -> list[POEntry]:
     'openpilot/selfdrive/selfdrived/events.py': (
       'Changing Lanes', 'Steer Left', 'Confirm Lane Change', 'Steer Right', 'Car in Blindspot', 'Reverse',
       'Pay Attention', 'Driver Distracted', 'Press Resume', 'take control', 'turn exceeds limit',
+      'Lane Departure Detected',
     ),
     'openpilot/sunnypilot/selfdrive/selfdrived/events_base.py': ('openpilot will disengage',),
   }.items():

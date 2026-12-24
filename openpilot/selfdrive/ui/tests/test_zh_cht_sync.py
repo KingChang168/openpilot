@@ -109,6 +109,14 @@ class TestTraditionalChineseSync(unittest.TestCase):
     for entry in extract_offroad_strings(ROOT):
       assert self.translations.get(entry.msgid), entry.msgid
 
+  def test_lane_and_speed_limit_alerts_fit_the_c4_title(self):
+    # C4 draws titles of up to 12 characters at its largest size, where a line holds five
+    # Chinese characters and the screen two lines. Longer lines break mid-word or are cut off.
+    for text in ('Lane Departure Detected', 'Lane Change Unavailable: Road Edge',
+                 'Auto adjusting to speed limit', 'Auto adjusting to last speed limit'):
+      lines = self.translations[text].split('\n')
+      assert len(lines) <= 2 and all(len(line) <= 5 for line in lines), (text, lines)
+
   def test_new_c4_settings_and_esim_labels(self):
     for text in ('scroll for details', 'add profile', 'scan QR code', 'nickname', 'slide to delete',
                  'not an LPA code', 'hold QR code to camera', 'installing profile', 'please wait',
