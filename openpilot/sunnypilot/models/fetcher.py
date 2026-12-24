@@ -120,6 +120,8 @@ class ModelFetcher:
     "chestnut": (MODEL_URL_CHESTNUT, "_Chestnut"),
   }
 
+  RETRY_INTERVAL = 10.  # seconds between attempts while the server can't be reached
+
   def __init__(self, params: Params):
     self.params = params
     self.model_parser = ModelParser()
@@ -128,6 +130,8 @@ class ModelFetcher:
       for source, (_, suffix) in self.MODEL_SOURCES.items()
     }
     self._refetched: set[str] = set()
+    self._parsed: dict[str, tuple[dict, list[custom.ModelManagerSP.ModelBundle]]] = {}
+    self._retry_at: dict[str, float] = {}
     self.params.put("ModelManager_ActiveJson", {
       "qcom": self.MODEL_URL,
       "chestnut": self.MODEL_URL_CHESTNUT,
@@ -136,6 +140,16 @@ class ModelFetcher:
   @staticmethod
   def active_source(chestnut_present: bool) -> str:
     return "chestnut" if chestnut_present else "qcom"
+
+  def _parse(self, source: str, data: dict) -> list[custom.ModelManagerSP.ModelBundle]:
+    """The manager asks every second and parsing takes most of its time, so only parse data that changed."""
+    if source not in self._parsed or self._parsed[source][0] != data:
+      self._parsed[source] = (data, self.model_parser.parse_models(data))
+    return self._parsed[source][1]
+
+  def forget_parsed(self) -> None:
+    """Call after changing a returned bundle, so the next call gets clean ones."""
+    self._parsed.clear()
 
   def _fetch_and_cache_models(self, source: str) -> list[custom.ModelManagerSP.ModelBundle] | None:
     """Fetches fresh model data from remote and updates cache.
@@ -190,7 +204,7 @@ class ModelFetcher:
       # manifest still mismatches, the URL is authoritative and the cache is trusted
       if self._cache_matches_source(source, cached_data) or source in self._refetched:
         try:
-          parsed = self.model_parser.parse_models(cached_data)
+          parsed = self._parse(source, cached_data)
         except Exception:
           cloudlog.warning(f"Failed to parse cached models for {source}; refetching", exc_info=True)
         else:
@@ -204,16 +218,18 @@ class ModelFetcher:
         self._refetched.add(source)
         cloudlog.warning(f"Cached models for {source} not valid; refetching once")
 
-    fetched_bundles = self._fetch_and_cache_models(source)
-    if fetched_bundles is not None:
-      return fetched_bundles
+    if time.monotonic() >= self._retry_at.get(source, 0.):
+      fetched_bundles = self._fetch_and_cache_models(source)
+      if fetched_bundles is not None:
+        return fetched_bundles
 
-    if not cached_data:
-      cloudlog.warning("Failed to fetch fresh data and no cache available")
+      self._retry_at[source] = time.monotonic() + self.RETRY_INTERVAL
+      if not cached_data:
+        cloudlog.warning("Failed to fetch fresh data and no cache available")
+      cloudlog.warning("Failed to fetch fresh data. Using expired cache as fallback")
 
-    cloudlog.warning("Failed to fetch fresh data. Using expired cache as fallback")
     try:
-      return self.model_parser.parse_models(cached_data)
+      return self._parse(source, cached_data)
     except Exception:
       return []
 

@@ -260,6 +260,27 @@ class Updater:
       return hash_mismatch or branch_mismatch
     return False
 
+  def already_downloaded(self) -> bool:
+    """True if the target commit is already running or finalized, so fetching it again would only
+    make another copy of the whole checkout, and rebuild it on the next boot."""
+    target = (self.target_branch, self.branches[self.target_branch])
+
+    def at_target(path: str) -> bool:
+      return (self.get_branch(path), self.get_commit_hash(path)) == target
+
+    # an overlay left at another branch or commit needs a fetch to clean it up
+    if not at_target(OVERLAY_MERGED):
+      return False
+
+    finalized = os.path.isfile(os.path.join(FINALIZED, ".overlay_consistent"))
+    # reinstalling still repairs a checkout with edited files or submodules at the wrong commit
+    if at_target(BASEDIR) and not run(["git", "status", "--porcelain", "--ignore-submodules=untracked"], BASEDIR).strip():
+      # don't swap in another version, or a copy of this one, on the next boot
+      if finalized:
+        set_consistent_flag(False)
+      return True
+    return finalized and at_target(FINALIZED)
+
   def get_branch(self, path: str) -> str:
     return run(["git", "rev-parse", "--abbrev-ref", "HEAD"], path).rstrip()
 
@@ -542,6 +563,9 @@ def main() -> None:
           cloudlog.info("skipping fetch, connection metered")
         elif wait_helper.user_request == UserRequest.CHECK:
           cloudlog.info("skipping fetch, only checking")
+        elif not user_requested_fetch and updater.already_downloaded():
+          cloudlog.info("skipping fetch, already up to date")
+          write_time_to_param(params, "UpdaterLastFetchTime")
         else:
           updater.fetch_update(force=(wait_helper.user_request == UserRequest.FORCE_FETCH))
           write_time_to_param(params, "UpdaterLastFetchTime")
