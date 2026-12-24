@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 from types import SimpleNamespace
 import unittest
 import wave
@@ -8,6 +9,7 @@ import numpy as np
 from openpilot.selfdrive.ui.asurada import (
   ARM_WINDOW_NS, AUDIO_NS, CHARGE_NS, CHARGE_STEPS, DURATION_NS, FRESH_NS, FUTURE_NS, HOLD_NS, INVALID_GRACE_NS, LIMIT_KNEE,
   PEDAL_RELEASE_NS, SAMPLE_RATE, SHIFT_HOLD_NS, START_LEAD_NS, STOMP_HOLD_NS, VOICE_CUES, VOICE_FADE_S, VOICE_GAIN, VOICE_KEEP,
+  WARNING_SOUNDS,
   BoostTrigger, accel_pedal, audio_slice, fresh, gateway_gear, is_warning, load_audio, soft_limit, synth_effects,
 )
 
@@ -17,7 +19,7 @@ STOMP_MS = STOMP_HOLD_NS // MS
 SHIFT_MS = SHIFT_HOLD_NS // MS
 WINDOW_MS = ARM_WINDOW_NS // MS
 GRACE_MS = INVALID_GRACE_NS // MS
-FLOOR, DEEP, MILD = 95, 70, 40
+FLOOR, DEEP, MILD = 95, 85, 40
 
 
 class Drive:
@@ -75,6 +77,16 @@ class TestParsing(unittest.TestCase):
     self.assertFalse(is_warning(0, 1))  # engage chime
     self.assertTrue(is_warning(1, 0))
     self.assertTrue(is_warning(0, 5))
+    self.assertTrue(is_warning(0, 9))  # first "Pay Attention": normal status, preAlert sound
+    self.assertTrue(is_warning(0, 11))  # warningImmediateUser
+
+  def test_every_alert_sound_is_classified(self):
+    # Read the schema itself, so a sound added upstream fails here until it is classified.
+    schema = (Path(__file__).resolve().parents[3] / "cereal/log.capnp").read_text(encoding="utf-8")
+    body = re.search(r"enum AudibleAlert \{(.*?)\}", schema, re.DOTALL).group(1)
+    sounds = {name: int(number) for name, number in re.findall(r"(\w+) @(\d+);", body)}
+    informational = {"none", "engage", "disengage", "refuse", "complete"}
+    self.assertEqual({number for name, number in sounds.items() if name not in informational}, set(WARNING_SOUNDS))
 
 
 class TestStomp(unittest.TestCase):
@@ -107,7 +119,9 @@ class TestStomp(unittest.TestCase):
     self.assertEqual(d.step(D, FLOOR, ms=(start + DURATION_NS + HOLD_NS - d.now) // MS), 0)
     self.assertEqual(d.trigger.reason, "COMPLETE")
     self.assertEqual(d.step(D, FLOOR, ms=2000), 0)  # still floored: no second run
-    d.step(D, 50)  # back up below the shift threshold
+    d.step(D, 65)  # eased off, but not back up: still no second run
+    self.assertEqual(d.step(D, FLOOR, ms=2000), 0)
+    d.step(D, 50)  # back up below STOMP_REARM_PCT
     d.run()
 
   def test_brake_blocks(self):
@@ -141,7 +155,14 @@ class TestShift(unittest.TestCase):
     d = Drive()
     d.shift(PADDLE, MILD)
     self.assertEqual(d.step(PADDLE, MILD, ms=5000), 0)
-    self.assertEqual(d.step(PADDLE, 55, ms=5000), 0)
+    # 2026-12-24: 60-79 % used to start; now it takes 80 %.
+    self.assertEqual(d.step(PADDLE, 79, ms=5000), 0)
+
+  def test_shift_threshold(self):
+    d = Drive()
+    d.shift(PADDLE)
+    self.assertEqual(d.step(PADDLE, 79.6, ms=1000), 0)
+    self.assertTrue(d.step(PADDLE, 80, ms=SHIFT_MS))
 
   def test_window_expires_at_ten_seconds(self):
     d = Drive()
