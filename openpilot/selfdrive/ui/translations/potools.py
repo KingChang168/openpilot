@@ -267,12 +267,12 @@ def extract_strings(files: list[str], basedir: str) -> list[POEntry]:
 # ──── POT generation ────
 
 def extract_offroad_strings(basedir: str | Path) -> list[POEntry]:
-  """Include Chestnut alert templates and status text translated by the UI."""
+  """Include offroad alert templates and Chestnut status text translated by the UI."""
   root = Path(basedir)
   alert_file = "openpilot/selfdrive/selfdrived/alerts_offroad.json"
   alerts = json.loads((root / alert_file).read_text(encoding="utf-8"))
-  sources = {alert["text"]: alert_file for key, alert in alerts.items()
-             if key.startswith("Offroad_Chestnut") and alert["text"] != "%1"}
+  sources = {alert["text"]: alert_file for alert in alerts.values()
+             if alert["text"] != "%1"}
   status_file = "openpilot/system/hardware/chestnut/status.py"
   tree = ast.parse((root / status_file).read_text(encoding="utf-8"))
   for node in ast.walk(tree):
@@ -281,25 +281,43 @@ def extract_offroad_strings(basedir: str | Path) -> list[POEntry]:
   return [POEntry(msgid=text, source_refs=[source]) for text, source in sources.items()]
 
 
+# Constructors in the events files, and the arguments that hold their text
+ALERT_CONSTRUCTORS = {
+  'Alert', 'NormalPermanentAlert', 'StartupAlert', 'NoEntryAlert', 'SoftDisableAlert', 'ImmediateDisableAlert',
+  'soft_disable_alert', 'user_soft_disable_alert',
+}
+ALERT_FILES = (
+  'openpilot/sunnypilot/selfdrive/selfdrived/events.py',
+  'openpilot/selfdrive/selfdrived/events.py',
+  'openpilot/selfdrive/selfdrived/events_ic.py',
+)
+
+
 def extract_runtime_alert_strings(basedir: str | Path) -> list[POEntry]:
   """Collect literal alert text rendered through tr(), without importing control code."""
-  relative = 'openpilot/sunnypilot/selfdrive/selfdrived/events.py'
-  tree = ast.parse((Path(basedir) / relative).read_text(encoding='utf-8'))
   seen = {}
-  for node in ast.walk(tree):
-    if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name) or node.func.id != 'Alert':
+  for relative in ALERT_FILES:
+    path = Path(basedir) / relative
+    if not path.exists():
       continue
-    for arg in node.args[:2]:
-      if (text := _static_string(arg)):
-        seen.setdefault(text, POEntry(msgid=text, source_refs=[relative]))
-  # These audited C4 warnings also reach the renderer through selfdriveState.
-  # Keep this scope explicit rather than importing every platform's alert catalog.
+    for node in ast.walk(ast.parse(path.read_text(encoding='utf-8'))):
+      if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name) or node.func.id not in ALERT_CONSTRUCTORS:
+        continue
+      for arg in [*node.args[:2], *(kw.value for kw in node.keywords if kw.arg in ('alert_text_1', 'alert_text_2'))]:
+        if (text := _static_string(arg)):
+          seen.setdefault(text, POEntry(msgid=text, source_refs=[relative]))
+  # Text that isn't a literal argument: defaults, and variables set per brand
   for relative, texts in {
     'openpilot/selfdrive/selfdrived/events.py': (
-      'Changing Lanes', 'Steer Left', 'Confirm Lane Change', 'Steer Right', 'Car in Blindspot', 'Reverse',
-      'Pay Attention', 'Driver Distracted', 'Press Resume', 'take control', 'turn exceeds limit',
+      'Steering misalignment detected', 'Steer ratio mismatch', 'Abnormal tire stiffness',
+      'Toggle stock LKAS on or off to engage', 'Switch to Traffic-Aware Cruise Control to engage',
+      "Enable your car's LKAS to engage", "Disable your car's stock LKAS to engage",
     ),
-    'openpilot/sunnypilot/selfdrive/selfdrived/events_base.py': ('openpilot will disengage',),
+    'openpilot/sunnypilot/selfdrive/selfdrived/events.py': ('Press + to confirm speed limit', 'Press - to confirm speed limit'),
+    'openpilot/sunnypilot/selfdrive/selfdrived/events_base.py': (
+      'openpilot will disengage', 'openpilot Unavailable', 'TAKE CONTROL IMMEDIATELY',
+      'Enable Adaptive Cruise to Engage', 'Enable Main Switch to Engage',
+    ),
   }.items():
     path = Path(basedir) / relative
     if path.exists():

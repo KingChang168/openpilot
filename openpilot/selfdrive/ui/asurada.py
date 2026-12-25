@@ -42,8 +42,11 @@ VALID_GEARS = (5, 6, 7, 8, 9, 10, 13, 14)
 # later, and 39 % presses while slowing down also started runs. Deep presses only.
 STOMP_PCT = 90.0
 STOMP_HOLD_NS = 300_000_000
-SHIFT_PCT = 60.0
+# 2026-12-24: was 60; the driver wants a deeper press before it starts.
+SHIFT_PCT = 80.0
 SHIFT_HOLD_NS = 300_000_000
+# After a run the pedal must come back up below this before another stomp counts.
+STOMP_REARM_PCT = 60.0
 # A run ends only after the pedal stays below PEDAL_OFF_PCT for PEDAL_RELEASE_NS,
 # so easing off a little mid-run does not end it.
 PEDAL_OFF_PCT = 15.0
@@ -113,9 +116,10 @@ def fresh(now_ns, stamp_ns):
 
 # selfdriveState.alertStatus: 0 normal, 1 userPrompt, 2 critical.
 ALERT_STATUS_NORMAL = 0
-# AudibleAlert: warningSoft, warningImmediate, prompt, promptRepeat, promptDistracted.
-# engage / disengage / refuse and other chimes are informational.
-WARNING_SOUNDS = (4, 5, 6, 7, 8)
+# log.SelfdriveState.AudibleAlert: warningSoft, warningImmediateSystem, prompt, promptRepeat,
+# promptDistracted, preAlert (first "Pay Attention", sent with a normal alertStatus),
+# warningImmediateUser. engage / disengage / refuse / complete are informational.
+WARNING_SOUNDS = (4, 5, 6, 7, 8, 9, 11)
 
 
 def is_warning(alert_status, alert_sound):
@@ -178,7 +182,7 @@ class BoostTrigger:
     self.prev_gear = gear
     self.deep_ns = (self.deep_ns or now_ns) if pedal >= SHIFT_PCT else 0
     self.stomp_ns = (self.stomp_ns or now_ns) if pedal >= STOMP_PCT else 0
-    if pedal < SHIFT_PCT:
+    if pedal < STOMP_REARM_PCT:
       self.stomp_ready = True
 
     if self.start_ns:

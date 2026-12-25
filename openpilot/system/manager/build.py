@@ -2,26 +2,35 @@
 import sys
 import os
 import subprocess
+import tempfile
 
 # NOTE: Do NOT import anything here that needs be built (e.g. params)
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.spinner import Spinner
 from openpilot.common.text_window import TextWindow
 from openpilot.common.hardware import HARDWARE, AGNOS
+from openpilot.system.manager import build_stamp
 
 def build() -> None:
+  HARDWARE.set_power_save(False)
+  if AGNOS and build_stamp.is_current(BASEDIR):
+    print("build is up to date, skipping scons")
+    return
+  build_stamp.clear(BASEDIR)
+
   spinner = Spinner()
   spinner.update_progress(0, 100)
 
-  HARDWARE.set_power_save(False)
   if AGNOS:
     os.sched_setaffinity(0, range(8))  # ensure we can use the isolcpus cores
+
+  outputs_list = os.path.join(tempfile.gettempdir(), "build_outputs")
 
   # building with all cores can result in using too much memory, so retry serially
   compile_output: list[bytes] = []
   for parallelism in ([], ["-j4"], ["-j1"]):
     compile_output.clear()
-    with subprocess.Popen(["scons", *parallelism], cwd=BASEDIR, env={**os.environ, "PWD": BASEDIR}, stderr=subprocess.PIPE) as scons:
+    with subprocess.Popen(["scons", f"outputs_list={outputs_list}", *parallelism], cwd=BASEDIR, env={**os.environ, "PWD": BASEDIR}, stderr=subprocess.PIPE) as scons:
       assert scons.stderr is not None
 
       # Read progress from stderr and update spinner
@@ -63,6 +72,9 @@ def build() -> None:
       with TextWindow("openpilot failed to build\n \n" + error_s) as t:
         t.wait_for_exit()
     sys.exit(1)
+
+  if AGNOS:
+    build_stamp.write(BASEDIR, outputs_list)
 
 if __name__ == "__main__":
   build()

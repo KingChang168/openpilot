@@ -160,8 +160,8 @@ class AlertItem(Widget):
 
   def _split_text(self, text: str) -> tuple[str, str]:
     """Split text into title (first sentence) and body (remaining text)."""
-    # Find the end of the first sentence (period, exclamation, or question mark followed by space or end)
-    match = re.search(r'[.!?](?:\s+|$)', text)
+    # Find the end of the first sentence (period, exclamation, or question mark followed by space or end, or a Chinese one)
+    match = re.search(r'[.!?](?:\s+|$)|[。！？]', text)
     if match:
       # Found a sentence boundary - split at the end of the sentence
       title = text[:match.start()].strip()
@@ -380,8 +380,8 @@ class MiciOffroadAlerts(NavScroller):
       if update_available:
         # format: "version / branch / commit / date"
         parts = (pending_params["UpdaterNewDescription"] or "").split(" / ")
-        version = f"sunnypilot {parts[0]} ({parts[3]}) is ready to install. " if len(parts) > 3 else ""
-        update_alert_data.text = f"Update available. {version}Tap to update. Read the release notes at blog.comma.ai."
+        version = tr("sunnypilot {} ({}) is ready to install. ").format(parts[0], parts[3]) if len(parts) > 3 else ""
+        update_alert_data.text = tr("Update available. {}Tap to update. Read the release notes at blog.comma.ai.").format(version)
         update_alert_data.visible = True
         active_count += 1
       else:

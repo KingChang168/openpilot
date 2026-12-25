@@ -83,10 +83,10 @@ class TestTraditionalChineseSync(unittest.TestCase):
       for translated in ([entry.msgstr] if not entry.is_plural else entry.msgstr_plural.values()):
         assert placeholders(entry.msgid) == placeholders(translated), entry.msgid
 
-  def test_new_chestnut_alerts_are_translated(self):
+  def test_offroad_alerts_are_translated(self):
     alerts = json.loads((ROOT / 'openpilot/selfdrive/selfdrived/alerts_offroad.json').read_text())
     for key, alert in alerts.items():
-      if key.startswith('Offroad_Chestnut') and alert['text'] != '%1':
+      if alert['text'] != '%1':
         assert self.translations.get(alert['text']), key
     for text in ('install now', 'Big Model',
                  "Failed to get available branches. Ensure you're connected to the internet and try again."):
@@ -108,6 +108,31 @@ class TestTraditionalChineseSync(unittest.TestCase):
   def test_offroad_alert_catalog_is_complete(self):
     for entry in extract_offroad_strings(ROOT):
       assert self.translations.get(entry.msgid), entry.msgid
+
+  def test_lane_and_speed_limit_alerts_fit_the_c4_title(self):
+    # C4 draws titles of up to 12 characters at its largest size, where a line holds five
+    # Chinese characters and the screen two lines. Longer lines break mid-word or are cut off.
+    for text in ('Lane Departure Detected', 'Lane Change Unavailable: Road Edge',
+                 'Auto adjusting to speed limit', 'Auto adjusting to last speed limit'):
+      lines = self.translations[text].split('\n')
+      assert len(lines) <= 2 and all(len(line) <= 5 for line in lines), (text, lines)
+
+  def test_formatted_alerts_use_templates(self):
+    templates = ('Drive above %1 to engage', 'Remount Device (Pitch: %1°, Yaw: %2°)', 'Driving Personality: %1', '%1 hours')
+    with patch.object(lang, 'tr', side_effect=lambda text: self.translations.get(text, text)):
+      assert lang.translate_template('Drive above 50 km/h to engage', templates) == self.translations[templates[0]].replace('%1', '50 km/h')
+      text = lang.translate_template('Remount Device (Pitch: -1.5°, Yaw: 2.0°)', templates)
+      assert '-1.5°' in text and '2.0°' in text and '%' not in text and 'Pitch' not in text
+      assert self.translations['Standard'] in lang.translate_template('Driving Personality: Standard', templates)
+      assert lang.translate_template('radard, plannerd', templates) == 'radard, plannerd'
+      alerts = json.loads((ROOT / 'openpilot/selfdrive/selfdrived/alerts_offroad.json').read_text())
+      assert '3 小時後' in lang.translate_offroad_alert(alerts['Offroad_ConnectivityNeededPrompt']['text'], '3 hours')
+
+  def test_asurada_description_matches_the_threshold(self):
+    source = (ROOT / 'openpilot/selfdrive/ui/asurada.py').read_text(encoding='utf-8')
+    threshold = re.search(r'^SHIFT_PCT = (\d+)', source, re.M)[1]
+    text = next(t for t in self.translations if t.startswith('Caddy: floor it'))
+    assert f'at least {threshold}% throttle' in text and f'油門達 {threshold}%，' in self.translations[text]
 
   def test_new_c4_settings_and_esim_labels(self):
     for text in ('scroll for details', 'add profile', 'scan QR code', 'nickname', 'slide to delete',

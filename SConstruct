@@ -323,6 +323,11 @@ progress_interval = 5
 progress_nodes = get_scons_nodes(env.arg2nodes(BUILD_TARGETS or [Dir('.')], env.fs.Entry))
 progress_total = max(1, len(progress_nodes))
 
+# list the files this build makes, for system/manager/build_stamp.py
+if outputs_list := ARGUMENTS.get('outputs_list'):
+  with open(outputs_list, 'w') as f:
+    f.writelines(f"{n.get_path()}\n" for n in progress_nodes if isinstance(n, SCons.Node.FS.File) and n.is_derived())
+
 def progress_function(node):
   if node not in progress_nodes:
     return
